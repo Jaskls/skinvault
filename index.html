@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#052D2A">
+  <title>SkinVault — MLBB Skin Downloads</title>
+  <meta name="description" content="Browse and download the newest Mobile Legends: Bang Bang hero skins. Clean, fast, virus-scanned, updated daily.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23073C37'/%3E%3Cpath d='M16 6l7 5-3 10.5H12L9 11l7-5z' fill='%232BC4AE'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sv-theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Icon sprite -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-gem" viewBox="0 0 24 24"><path d="M12 3 20 8.5 17 20H7L4 8.5 12 3Z"/><path d="M4 8.5h16M12 3 8.5 8.5 12 20l3.5-11.5L12 3Z"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.2 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m9 7 8 5-8 5V7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.9l6-.8L12 3.5Z"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.3-7 9-4-1.7-7-4.7-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="icon-sword" viewBox="0 0 24 24"><path d="M14 4h6v6L9 21l-6-6L14 4Z"/><path d="m6 10 8 8"/></symbol>
+    <symbol id="icon-dagger" viewBox="0 0 24 24"><path d="M12 3v12M12 15l-3-3M12 15l3-3"/><path d="M8 19h8M12 15v4"/></symbol>
+    <symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M18.5 15.5 19.2 18l2.3.8-2.3.8-.7 2.4-.8-2.4-2.2-.8 2.2-.8.8-2.5Z"/></symbol>
+    <symbol id="icon-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-heart-plus" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.2 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M12 9.5v4M10 11.5h4"/></symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="8" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
+    <symbol id="icon-zap" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="icon-youtube" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="m10.5 9.5 4 2.5-4 2.5v-5Z"/></symbol>
+    <symbol id="icon-discord" viewBox="0 0 24 24"><path d="M7.5 8h9A4.5 4.5 0 0 1 21 12.5v1A4.5 4.5 0 0 1 16.5 18h-1L14 16h-4l-1.5 2h-1A4.5 4.5 0 0 1 3 13.5v-1A4.5 4.5 0 0 1 7.5 8Z"/><path d="M9 12.5h.01M15 12.5h.01"/></symbol>
+    <symbol id="icon-telegram" viewBox="0 0 24 24"><path d="m21 4-9.5 16-2-6.5L3 11l18-7Z"/><path d="m9.5 13.5 4.5-3"/></symbol>
+    <symbol id="icon-instagram" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-fire" viewBox="0 0 24 24"><path d="M12 21c3.9 0 6.5-2.6 6.5-6 0-4.4-4-6.2-4-10.5-2.6 1.4-3.9 3.6-3.9 5.9-1-.5-1.8-1.4-2.2-2.6C6.6 9.6 5.5 11.8 5.5 15c0 3.4 2.6 6 6.5 6Z"/></symbol>
+  </svg>
+
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="bg-aurora__blob bg-aurora__blob--a"></span>
+    <span class="bg-aurora__blob bg-aurora__blob--b"></span>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header__inner">
+      <a class="brand" href="#home" aria-label="SkinVault home">
+        <span class="brand__mark" aria-hidden="true"><svg class="ic"><use href="#icon-gem"/></svg></span>
+        <span class="brand__text">SKIN<span>VAULT</span><small>MLBB skin library</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#home" class="is-active" aria-current="page">Home</a>
+        <a href="#heroes">Heroes</a>
+        <a href="#skins">Skins</a>
+        <a href="#tierFilters">Categories</a>
+        <a href="#guides">Guide</a>
+      </nav>
+
+      <div class="header__actions">
+        <button class="icon-btn" type="button" data-open-search aria-label="Search skins and heroes" aria-haspopup="dialog" aria-controls="searchModal">
+          <svg class="ic"><use href="#icon-search"/></svg>
+        </button>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+          <svg class="ic icon-moon"><use href="#icon-moon"/></svg>
+          <svg class="ic icon-sun"><use href="#icon-sun"/></svg>
+        </button>
+        <a class="icon-btn fav-link" href="#skins" aria-label="View your favorites">
+          <svg class="ic"><use href="#icon-heart"/></svg>
+          <span class="fav-count" id="favCount" hidden>0</span>
+        </a>
+        <a class="btn btn--primary btn--sm header__cta" href="#skins">Browse skins <svg class="ic"><use href="#icon-arrow-right"/></svg></a>
+        <button class="icon-btn menu-btn" type="button" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+          <svg class="ic icon-menu"><use href="#icon-menu"/></svg>
+          <svg class="ic icon-close"><use href="#icon-close"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <nav aria-label="Mobile">
+        <a href="#home" class="is-active">Home</a>
+        <a href="#heroes">Heroes</a>
+        <a href="#skins">Skins</a>
+        <a href="#tierFilters">Categories</a>
+        <a href="#guides">Guide</a>
+      </nav>
+      <div class="mobile-menu__footer">
+        <a class="btn btn--primary" href="#skins">Browse skins <svg class="ic"><use href="#icon-arrow-right"/></svg></a>
+        <p>Updated daily · Virus-scanned</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="home" aria-label="Featured skins">
+      <div class="hero__frame reveal" id="heroFrame" role="region" aria-roledescription="carousel" aria-label="Featured skins" tabindex="0">
+        <div class="hero-track" id="heroTrack">
+          <article class="hero-slide theme-cosmic is-active" role="group" aria-roledescription="slide" aria-label="1 of 3">
+            <div class="hero-slide__copy">
+              <p class="eyebrow eyebrow--on-dark"><span class="live-dot"></span>Featured drop <span class="sep">/</span> Season 36</p>
+              <h1 class="hero-slide__title">Cosmic <span>Gleam</span></h1>
+              <div class="hero-slide__tags">
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-dagger"/></svg>Assassin</span>
+                <span class="chip chip--gold"><svg class="ic"><use href="#icon-star"/></svg>Legend tier</span>
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-users"/></svg>2.1k ratings</span>
+              </div>
+              <p class="hero-slide__desc">A legend-tier Gusion rework with reforged cosmic skill effects, an exclusive spawn animation and a galaxy-warp recall. One tap to install — no rooted device required.</p>
+              <div class="hero-slide__actions">
+                <button class="btn btn--gold" type="button" data-download="Cosmic Gleam">Download skin <svg class="ic"><use href="#icon-download"/></svg></button>
+                <button class="btn btn--glass" type="button" data-preview="Cosmic Gleam"><svg class="ic"><use href="#icon-play"/></svg>Watch preview</button>
+              </div>
+              <dl class="hero-slide__stats">
+                <div><dt>Downloads</dt><dd>24.5k</dd></div>
+                <div><dt>File size</dt><dd>18.2 MB</dd></div>
+                <div><dt>Updated</dt><dd>2 days ago</dd></div>
+              </dl>
+            </div>
+            <div class="hero-slide__visual" aria-hidden="true">
+              <span class="art-stars"></span>
+              <span class="art-grid"></span>
+              <span class="art-ring art-ring--1"></span>
+              <span class="art-ring art-ring--2"></span>
+              <span class="art-ring art-ring--3"></span>
+              <span class="art-mono">G</span>
+              <span class="art-label">Gusion / Skin 034</span>
+              <span class="float-card float-card--tier">
+                <span class="float-card__icon"><svg class="ic ic--fill"><use href="#icon-star"/></svg></span>
+                <span class="float-card__text"><strong>Legend</strong><small>Skin tier</small></span>
+              </span>
+              <span class="float-card float-card--rate">
+                <span class="float-card__text"><strong>4.9</strong><small>2,148 ratings</small></span>
+              </span>
+            </div>
+          </article>
+
+          <article class="hero-slide theme-cyber" role="group" aria-roledescription="slide" aria-label="2 of 3" aria-hidden="true" inert>
+            <div class="hero-slide__copy">
+              <p class="eyebrow eyebrow--on-dark"><span class="live-dot"></span>New release <span class="sep">/</span> Week 50</p>
+              <h2 class="hero-slide__title">Cyber <span>Fang</span></h2>
+              <div class="hero-slide__tags">
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-dagger"/></svg>Assassin</span>
+                <span class="chip chip--gold"><svg class="ic"><use href="#icon-star"/></svg>Epic tier</span>
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-fire"/></svg>Trending #2</span>
+              </div>
+              <p class="hero-slide__desc">Fanny's neon-steel overhaul. Reworked cable trails, holographic blade strikes and a synthwave recall that lights up the entire lane. Optimised for low-end devices.</p>
+              <div class="hero-slide__actions">
+                <button class="btn btn--gold" type="button" data-download="Cyber Fang">Download skin <svg class="ic"><use href="#icon-download"/></svg></button>
+                <button class="btn btn--glass" type="button" data-preview="Cyber Fang"><svg class="ic"><use href="#icon-play"/></svg>Watch preview</button>
+              </div>
+              <dl class="hero-slide__stats">
+                <div><dt>Downloads</dt><dd>18.7k</dd></div>
+                <div><dt>File size</dt><dd>16.4 MB</dd></div>
+                <div><dt>Updated</dt><dd>4 days ago</dd></div>
+              </dl>
+            </div>
+            <div class="hero-slide__visual" aria-hidden="true">
+              <span class="art-stars"></span>
+              <span class="art-grid"></span>
+              <span class="art-ring art-ring--1"></span>
+              <span class="art-ring art-ring--2"></span>
+              <span class="art-ring art-ring--3"></span>
+              <span class="art-mono">F</span>
+              <span class="art-label">Fanny / Skin 071</span>
+              <span class="float-card float-card--tier">
+                <span class="float-card__icon"><svg class="ic ic--fill"><use href="#icon-star"/></svg></span>
+                <span class="float-card__text"><strong>Epic</strong><small>Skin tier</small></span>
+              </span>
+              <span class="float-card float-card--rate">
+                <span class="float-card__text"><strong>4.8</strong><small>1,402 ratings</small></span>
+              </span>
+            </div>
+          </article>
+
+          <article class="hero-slide theme-lunar" role="group" aria-roledescription="slide" aria-label="3 of 3" aria-hidden="true" inert>
+            <div class="hero-slide__copy">
+              <p class="eyebrow eyebrow--on-dark"><span class="live-dot"></span>Starlight pick <span class="sep">/</span> December</p>
+              <h2 class="hero-slide__title">Lunar <span>Whisper</span></h2>
+              <div class="hero-slide__tags">
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-sparkles"/></svg>Mage</span>
+                <span class="chip chip--gold"><svg class="ic"><use href="#icon-star"/></svg>Starlight</span>
+                <span class="chip chip--dark"><svg class="ic"><use href="#icon-heart-plus"/></svg>Fan favourite</span>
+              </div>
+              <p class="hero-slide__desc">Kagura's moonlit rework with drifting paper umbrellas, silver bloom effects and a calm, hand-painted recall sequence. A soft, collectible take on the classic mage.</p>
+              <div class="hero-slide__actions">
+                <button class="btn btn--gold" type="button" data-download="Lunar Whisper">Download skin <svg class="ic"><use href="#icon-download"/></svg></button>
+                <button class="btn btn--glass" type="button" data-preview="Lunar Whisper"><svg class="ic"><use href="#icon-play"/></svg>Watch preview</button>
+              </div>
+              <dl class="hero-slide__stats">
+                <div><dt>Downloads</dt><dd>12.3k</dd></div>
+                <div><dt>File size</dt><dd>14.8 MB</dd></div>
+                <div><dt>Updated</dt><dd>1 week ago</dd></div>
+              </dl>
+            </div>
+            <div class="hero-slide__visual" aria-hidden="true">
+              <span class="art-stars"></span>
+              <span class="art-grid"></span>
+              <span class="art-ring art-ring--1"></span>
+              <span class="art-ring art-ring--2"></span>
+              <span class="art-ring art-ring--3"></span>
+              <span class="art-mono">K</span>
+              <span class="art-label">Kagura / Skin 058</span>
+              <span class="float-card float-card--tier">
+                <span class="float-card__icon"><svg class="ic ic--fill"><use href="#icon-star"/></svg></span>
+                <span class="float-card__text"><strong>Starlight</strong><small>Skin tier</small></span>
+              </span>
+              <span class="float-card float-card--rate">
+                <span class="float-card__text"><strong>4.9</strong><small>986 ratings</small></span>
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <div class="hero__dots" role="group" aria-label="Choose slide">
+          <button class="hero__dot is-active" type="button" data-slide="0" aria-label="Go to slide 1: Cosmic Gleam" aria-current="true"></button>
+          <button class="hero__dot" type="button" data-slide="1" aria-label="Go to slide 2: Cyber Fang" aria-current="false"></button>
+          <button class="hero__dot" type="button" data-slide="2" aria-label="Go to slide 3: Lunar Whisper" aria-current="false"></button>
+        </div>
+
+        <button class="hero__arrow hero__arrow--prev" type="button" id="heroPrev" aria-label="Previous featured skin">
+          <svg class="ic"><use href="#icon-chevron-left"/></svg>
+        </button>
+        <button class="hero__arrow hero__arrow--next" type="button" id="heroNext" aria-label="Next featured skin">
+          <svg class="ic"><use href="#icon-chevron-right"/></svg>
+        </button>
+
+        <div class="hero__progress" aria-hidden="true"><i id="heroProgress"></i></div>
+        <p class="sr-only" aria-live="polite" id="heroStatus">Slide 1 of 3: Cosmic Gleam</p>
+      </div>
+
+      <div class="quickbar reveal">
+        <ul class="quickbar__stats">
+          <li><svg class="ic"><use href="#icon-download"/></svg><span><strong>12.4k</strong> skins indexed</span></li>
+          <li><svg class="ic"><use href="#icon-users"/></svg><span><strong>48</strong> heroes</span></li>
+          <li><svg class="ic"><use href="#icon-zap"/></svg><span><strong>Daily</strong> updates</span></li>
+        </ul>
+        <div class="quickbar__trending">
+          <span class="quickbar__label">Trending</span>
+          <button class="chip chip--trend" type="button" data-search-query="Cosmic Gleam">Cosmic Gleam</button>
+          <button class="chip chip--trend" type="button" data-search-query="Legend">Legend skins</button>
+          <button class="chip chip--trend" type="button" data-search-query="Fanny">Fanny</button>
+          <button class="chip chip--trend" type="button" data-search-query="Collector">Collector</button>
+          <button class="chip chip--trend" type="button" data-search-query="Kagura">Kagura</button>
+        </div>
+      </div>
+    </section>
+    <section class="section container" id="heroes">
+      <div class="section__head reveal">
+        <div class="section__intro">
+          <p class="eyebrow">Roster <span class="sep">/</span> 48 heroes</p>
+          <h2>Featured heroes</h2>
+          <p class="section__sub">Pick a hero and jump straight into their skin collection — every set is sorted, scanned and ready to install.</p>
+        </div>
+        <div class="section__tools">
+          <div class="scroller-nav" aria-hidden="false">
+            <button class="icon-btn icon-btn--ghost" type="button" id="heroScrollPrev" aria-label="Scroll heroes left"><svg class="ic"><use href="#icon-chevron-left"/></svg></button>
+            <button class="icon-btn icon-btn--ghost" type="button" id="heroScrollNext" aria-label="Scroll heroes right"><svg class="ic"><use href="#icon-chevron-right"/></svg></button>
+          </div>
+          <a class="link-more" href="#skins">View all <svg class="ic"><use href="#icon-arrow-right"/></svg></a>
+        </div>
+      </div>
+
+      <div class="filter-row reveal" id="heroFilters" role="group" aria-label="Filter heroes by role">
+        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All heroes <span>9</span></button>
+        <button class="chip" type="button" data-filter="assassin" aria-pressed="false">Assassin <span>3</span></button>
+        <button class="chip" type="button" data-filter="mage" aria-pressed="false">Mage <span>2</span></button>
+        <button class="chip" type="button" data-filter="fighter" aria-pressed="false">Fighter <span>1</span></button>
+        <button class="chip" type="button" data-filter="marksman" aria-pressed="false">Marksman <span>1</span></button>
+        <button class="chip" type="button" data-filter="support" aria-pressed="false">Support <span>1</span></button>
+        <button class="chip" type="button" data-filter="tank" aria-pressed="false">Tank <span>1</span></button>
+      </div>
+
+      <div class="hero-scroller" id="heroScroller" aria-label="Featured hero cards">
+        <article class="hero-card reveal" data-role="assassin" data-name="Gusion" tabindex="-1">
+          <div class="hero-card__art art-gusion">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-dagger"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">G</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-gusion" data-label="Gusion" aria-pressed="false" aria-label="Save Gusion to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">12 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Gusion</a></h3>
+              <p class="role">Assassin</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Gusion skin pack" aria-label="Download Gusion skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="assassin" data-name="Fanny" tabindex="-1">
+          <div class="hero-card__art art-fanny">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-dagger"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">F</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-fanny" data-label="Fanny" aria-pressed="false" aria-label="Save Fanny to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">9 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Fanny</a></h3>
+              <p class="role">Assassin</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Fanny skin pack" aria-label="Download Fanny skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="assassin" data-name="Ling" tabindex="-1">
+          <div class="hero-card__art art-ling">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-dagger"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">L</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-ling" data-label="Ling" aria-pressed="false" aria-label="Save Ling to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">11 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Ling</a></h3>
+              <p class="role">Assassin</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Ling skin pack" aria-label="Download Ling skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="mage" data-name="Kagura" tabindex="-1">
+          <div class="hero-card__art art-kagura">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-sparkles"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">K</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-kagura" data-label="Kagura" aria-pressed="false" aria-label="Save Kagura to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">8 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Kagura</a></h3>
+              <p class="role">Mage</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Kagura skin pack" aria-label="Download Kagura skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="mage" data-name="Selena" tabindex="-1">
+          <div class="hero-card__art art-selena">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-sparkles"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">S</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-selena" data-label="Selena" aria-pressed="false" aria-label="Save Selena to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">9 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Selena</a></h3>
+              <p class="role">Mage</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Selena skin pack" aria-label="Download Selena skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="fighter" data-name="Chou" tabindex="-1">
+          <div class="hero-card__art art-chou">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-sword"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">C</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-chou" data-label="Chou" aria-pressed="false" aria-label="Save Chou to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">12 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Chou</a></h3>
+              <p class="role">Fighter</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Chou skin pack" aria-label="Download Chou skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="marksman" data-name="Granger" tabindex="-1">
+          <div class="hero-card__art art-granger">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-crosshair"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">G</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-granger" data-label="Granger" aria-pressed="false" aria-label="Save Granger to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">8 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Granger</a></h3>
+              <p class="role">Marksman</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Granger skin pack" aria-label="Download Granger skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="support" data-name="Angela" tabindex="-1">
+          <div class="hero-card__art art-angela">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-heart-plus"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">A</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-angela" data-label="Angela" aria-pressed="false" aria-label="Save Angela to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">7 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Angela</a></h3>
+              <p class="role">Support</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Angela skin pack" aria-label="Download Angela skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+
+        <article class="hero-card reveal" data-role="tank" data-name="Khufra" tabindex="-1">
+          <div class="hero-card__art art-khufra">
+            <span class="card-shine" aria-hidden="true"></span>
+            <svg class="hero-card__role ic" aria-hidden="true"><use href="#icon-shield"/></svg>
+            <span class="hero-card__mono" aria-hidden="true">K</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="hero-khufra" data-label="Khufra" aria-pressed="false" aria-label="Save Khufra to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="hero-card__skins">6 skins</span>
+          </div>
+          <div class="hero-card__body">
+            <div class="hero-card__info">
+              <h3><a href="#skins">Khufra</a></h3>
+              <p class="role">Tank</p>
+            </div>
+            <button class="icon-btn icon-btn--solid" type="button" data-download="Khufra skin pack" aria-label="Download Khufra skins"><svg class="ic"><use href="#icon-download"/></svg></button>
+          </div>
+        </article>
+      </div>
+      <p class="empty-state" id="heroEmpty" hidden>No heroes match that role yet — check back after the next roster update.</p>
+    </section>
+    <section class="section container" id="skins">
+      <div class="section__head reveal">
+        <div class="section__intro">
+          <p class="eyebrow">Fresh drops <span class="sep">/</span> Updated daily <span class="live-pill"><i></i>Live</span></p>
+          <h2>Latest skin releases</h2>
+          <p class="section__sub">The newest additions to the vault, straight from the patch notes. Preview first, download when you're ready.</p>
+        </div>
+        <div class="section__tools">
+          <a class="link-more" href="#skins">Browse library <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+        </div>
+      </div>
+
+      <div class="filter-row reveal" id="tierFilters" role="group" aria-label="Filter skins by tier">
+        <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All skins <span>8</span></button>
+        <button class="chip" type="button" data-filter="legend" aria-pressed="false">Legend <span>2</span></button>
+        <button class="chip" type="button" data-filter="epic" aria-pressed="false">Epic <span>2</span></button>
+        <button class="chip" type="button" data-filter="collector" aria-pressed="false">Collector <span>1</span></button>
+        <button class="chip" type="button" data-filter="starlight" aria-pressed="false">Starlight <span>2</span></button>
+        <button class="chip" type="button" data-filter="zodiac" aria-pressed="false">Zodiac <span>1</span></button>
+      </div>
+
+      <div class="skins-grid" id="skinsGrid" aria-label="Latest skin releases">
+        <article class="skin-card reveal" data-tier="legend" data-name="Cosmic Gleam" data-hero="Gusion" data-role="assassin" tabindex="-1">
+          <div class="skin-card__art art-gusion">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--legend">Legend</span>
+            <span class="badge-new">New</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-cosmic-gleam" data-label="Cosmic Gleam" aria-pressed="false" aria-label="Save Cosmic Gleam to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">CG</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Cosmic Gleam">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Cosmic Gleam"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Gusion <span>Assassin</span></p>
+            <h3>Cosmic Gleam</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>24.5k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>2 days ago</span>
+              <button class="skin-card__get" type="button" data-download="Cosmic Gleam">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="collector" data-name="Frost Empress" data-hero="Aurora" data-role="mage" tabindex="-1">
+          <div class="skin-card__art art-aurora">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--collector">Collector</span>
+            <span class="badge-new">New</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-frost-empress" data-label="Frost Empress" aria-pressed="false" aria-label="Save Frost Empress to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">FE</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Frost Empress">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Frost Empress"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Aurora <span>Mage</span></p>
+            <h3>Frost Empress</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>19.1k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>3 days ago</span>
+              <button class="skin-card__get" type="button" data-download="Frost Empress">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="epic" data-name="Obsidian Edge" data-hero="Alucard" data-role="fighter" tabindex="-1">
+          <div class="skin-card__art art-alucard">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--epic">Epic</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-obsidian-edge" data-label="Obsidian Edge" aria-pressed="false" aria-label="Save Obsidian Edge to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">OE</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Obsidian Edge">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Obsidian Edge"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Alucard <span>Fighter</span></p>
+            <h3>Obsidian Edge</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>16.8k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>4 days ago</span>
+              <button class="skin-card__get" type="button" data-download="Obsidian Edge">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="starlight" data-name="Lunar Whisper" data-hero="Kagura" data-role="mage" tabindex="-1">
+          <div class="skin-card__art art-kagura">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--starlight">Starlight</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-lunar-whisper" data-label="Lunar Whisper" aria-pressed="false" aria-label="Save Lunar Whisper to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">LW</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Lunar Whisper">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Lunar Whisper"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Kagura <span>Mage</span></p>
+            <h3>Lunar Whisper</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>12.3k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>5 days ago</span>
+              <button class="skin-card__get" type="button" data-download="Lunar Whisper">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="epic" data-name="Neon Fang" data-hero="Fanny" data-role="assassin" tabindex="-1">
+          <div class="skin-card__art art-fanny">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--epic">Epic</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-neon-fang" data-label="Neon Fang" aria-pressed="false" aria-label="Save Neon Fang to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">NF</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Neon Fang">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Neon Fang"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Fanny <span>Assassin</span></p>
+            <h3>Neon Fang</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>18.7k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>1 week ago</span>
+              <button class="skin-card__get" type="button" data-download="Neon Fang">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="zodiac" data-name="Golden Serpent" data-hero="Khufra" data-role="tank" tabindex="-1">
+          <div class="skin-card__art art-khufra">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--zodiac">Zodiac</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-golden-serpent" data-label="Golden Serpent" aria-pressed="false" aria-label="Save Golden Serpent to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">GS</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Golden Serpent">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Golden Serpent"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Khufra <span>Tank</span></p>
+            <h3>Golden Serpent</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>9.6k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>1 week ago</span>
+              <button class="skin-card__get" type="button" data-download="Golden Serpent">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="legend" data-name="Solar Flare" data-hero="Lunox" data-role="mage" tabindex="-1">
+          <div class="skin-card__art art-lunox">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--legend">Legend</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-solar-flare" data-label="Solar Flare" aria-pressed="false" aria-label="Save Solar Flare to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">SF</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Solar Flare">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Solar Flare"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Lunox <span>Mage</span></p>
+            <h3>Solar Flare</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>14.2k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>2 weeks ago</span>
+              <button class="skin-card__get" type="button" data-download="Solar Flare">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="skin-card reveal" data-tier="starlight" data-name="Shadow Blade" data-hero="Hayabusa" data-role="assassin" tabindex="-1">
+          <div class="skin-card__art art-hayabusa">
+            <span class="card-shine" aria-hidden="true"></span>
+            <span class="tier-badge tier-badge--starlight">Starlight</span>
+            <button class="icon-btn heart-btn" type="button" data-fav="skin-shadow-blade" data-label="Shadow Blade" aria-pressed="false" aria-label="Save Shadow Blade to favorites"><svg class="ic"><use href="#icon-heart"/></svg></button>
+            <span class="skin-card__mono" aria-hidden="true">SB</span>
+            <div class="skin-card__hover">
+              <button class="btn btn--sm btn--gold" type="button" data-download="Shadow Blade">Download <svg class="ic"><use href="#icon-download"/></svg></button>
+              <button class="btn btn--sm btn--glass" type="button" data-preview="Shadow Blade"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>
+            </div>
+          </div>
+          <div class="skin-card__body">
+            <p class="skin-card__hero">Hayabusa <span>Assassin</span></p>
+            <h3>Shadow Blade</h3>
+            <div class="skin-card__meta">
+              <span><svg class="ic"><use href="#icon-download"/></svg>11.4k</span>
+              <span><svg class="ic"><use href="#icon-clock"/></svg>2 weeks ago</span>
+              <button class="skin-card__get" type="button" data-download="Shadow Blade">Get <svg class="ic"><use href="#icon-download"/></svg></button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="empty-state" id="skinsEmpty" hidden>No skins in that tier yet — new drops land every day at 00:00 server time.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="guides">
+    <div class="container footer__grid">
+      <div class="footer__brand">
+        <a class="brand brand--footer" href="#home" aria-label="SkinVault home">
+          <span class="brand__mark" aria-hidden="true"><svg class="ic"><use href="#icon-gem"/></svg></span>
+          <span class="brand__text">SKIN<span>VAULT</span><small>MLBB skin library</small></span>
+        </a>
+        <p>The cleanest way to browse and download Mobile Legends skins. Built by fans, for the community.</p>
+        <div class="footer__socials">
+          <a class="icon-btn icon-btn--glass" href="#" data-soon="YouTube channel" aria-label="YouTube"><svg class="ic"><use href="#icon-youtube"/></svg></a>
+          <a class="icon-btn icon-btn--glass" href="#" data-soon="Discord server" aria-label="Discord"><svg class="ic"><use href="#icon-discord"/></svg></a>
+          <a class="icon-btn icon-btn--glass" href="#" data-soon="Telegram channel" aria-label="Telegram"><svg class="ic"><use href="#icon-telegram"/></svg></a>
+          <a class="icon-btn icon-btn--glass" href="#" data-soon="Instagram profile" aria-label="Instagram"><svg class="ic"><use href="#icon-instagram"/></svg></a>
+        </div>
+      </div>
+
+      <nav class="footer__col" aria-label="Explore">
+        <h3>Explore</h3>
+        <a href="#heroes">All heroes</a>
+        <a href="#skins">Latest skins</a>
+        <a href="#skins">Skin categories</a>
+        <a href="#skins">Your favorites</a>
+        <a href="#" data-soon="Skin requests">Request a skin</a>
+      </nav>
+
+      <nav class="footer__col" aria-label="Guides">
+        <h3>Guides</h3>
+        <a href="#" data-soon="Install guide">How to install</a>
+        <a href="#" data-soon="Backup guide">Backup &amp; restore</a>
+        <a href="#" data-soon="Fix access denied">Fix “access denied”</a>
+        <a href="#" data-soon="Video tutorials">Video tutorials</a>
+        <a href="#" data-soon="FAQ">FAQ</a>
+      </nav>
+
+      <div class="footer__support">
+        <h3>Support the vault</h3>
+        <p>New heroes, new drops, zero ads. Join the Discord to vote on the next release.</p>
+        <a class="btn btn--gold btn--sm" href="#" data-soon="Discord invite">Join the Discord <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+        <div class="footer__note"><svg class="ic"><use href="#icon-check"/></svg>Every file is scanned before it ships.</div>
+      </div>
+    </div>
+
+    <div class="container footer__bottom">
+      <p>© <span id="year">2026</span> SkinVault. All hero art belongs to its respective owners.</p>
+      <p class="footer__disclaimer">Not affiliated with Moonton. Fan-made demo project.</p>
+      <div class="footer__legal">
+        <a href="#" data-soon="Privacy policy">Privacy</a>
+        <a href="#" data-soon="Terms of service">Terms</a>
+        <a href="#home">Back to top <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="searchModal" hidden>
+    <div class="search-modal__backdrop" data-close-search></div>
+    <div class="search-modal__panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+      <h2 class="sr-only" id="searchTitle">Search skins and heroes</h2>
+      <div class="search-modal__bar">
+        <svg class="ic"><use href="#icon-search"/></svg>
+        <input id="searchInput" type="search" placeholder="Search a hero, skin or tier…" autocomplete="off" spellcheck="false" aria-label="Search a hero, skin or tier">
+        <kbd>Esc</kbd>
+        <button class="icon-btn" type="button" data-close-search aria-label="Close search"><svg class="ic"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="search-modal__results" id="searchResults"></div>
+      <p class="search-modal__hint">Try <button type="button" data-search-query="Legend">Legend</button>, <button type="button" data-search-query="Assassin">Assassin</button> or a hero name.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>
