@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SkinVault — Skin manager</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23073C37'/%3E%3Cpath d='M16 6l7 5-3 10.5H12L9 11l7-5z' fill='%232BC4AE'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sv-theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body class="admin-body">
+  <a class="skip-link" href="#adminMain">Skip to content</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-gem" viewBox="0 0 24 24"><path d="M12 3 20 8.5 17 20H7L4 8.5 12 3Z"/><path d="M4 8.5h16M12 3 8.5 8.5 12 20l3.5-11.5L12 3Z"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="3"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><path d="M12 14v2.5"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 4 3.5 2.5-2.5L20 17"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l2.3-2.3a4.5 4.5 0 0 0-6.4-6.4L11 6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-2.3 2.3a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3"/></symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"/><path d="M10 11v6M14 11v6"/></symbol>
+  </svg>
+
+  <header class="admin-top">
+    <div class="admin-top__inner">
+      <a class="brand" href="index.html" aria-label="SkinVault home">
+        <span class="brand__mark" aria-hidden="true"><svg class="ic"><use href="#icon-gem"/></svg></span>
+        <span class="brand__text">SKIN<span>VAULT</span><small>skin manager</small></span>
+      </a>
+      <div class="admin-top__actions">
+        <span class="admin-state" id="adminState"><i></i><span>Loading catalog…</span></span>
+        <a class="btn btn--outline btn--sm admin-site-link" href="index.html">Open site <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+          <svg class="ic icon-moon"><use href="#icon-moon"/></svg>
+          <svg class="ic icon-sun"><use href="#icon-sun"/></svg>
+        </button>
+        <button class="btn btn--gold btn--sm" type="button" id="addBtn" disabled><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main" id="adminMain">
+    <div class="admin-intro">
+      <p class="eyebrow">Admin <span class="sep">/</span> Skin manager</p>
+      <h1>Publish, add, and link skins.</h1>
+      <p>Everything runs on your own files — no cloud bucket. Flip a switch to publish or hide a skin. Use <strong>Add skin</strong> to upload a custom cover and paste a download link, then <strong>Save library</strong> to write <code>data/custom-skins.json</code>. All the built-in art lives in <code>assets/art</code>.</p>
+    </div>
+
+    <div class="admin-stats">
+      <div><strong id="statTotal">—</strong><span>skins</span></div>
+      <div><strong id="statPublished">—</strong><span>published</span></div>
+      <div><strong id="statHidden">—</strong><span>not published</span></div>
+      <div><strong id="statChanged">0</strong><span>unsaved changes</span></div>
+    </div>
+
+    <div class="admin-toolbar">
+      <label class="admin-search">
+        <svg class="ic"><use href="#icon-search"/></svg>
+        <input id="adminSearch" type="search" placeholder="Search a skin or hero…" autocomplete="off" spellcheck="false" aria-label="Search skins and heroes">
+        <kbd>/</kbd>
+      </label>
+      <select class="admin-select" id="adminHero" aria-label="Filter by hero">
+        <option value="all">All heroes</option>
+      </select>
+      <div class="admin-chips" id="adminStatusFilter" role="group" aria-label="Filter by publish status">
+        <button class="chip is-active" type="button" data-status="all" aria-pressed="true">All</button>
+        <button class="chip" type="button" data-status="published" aria-pressed="false">Published</button>
+        <button class="chip" type="button" data-status="hidden" aria-pressed="false">Not published</button>
+        <button class="chip" type="button" data-status="changed" aria-pressed="false">Changed</button>
+      </div>
+      <div class="admin-bulk">
+        <button class="btn btn--outline btn--sm" type="button" id="connectBtn" title="Pick the site folder so the admin can write art and JSON directly">
+          <svg class="ic"><use href="#icon-folder"/></svg><span id="connectLabel">Connect folder</span>
+        </button>
+        <button class="btn btn--outline btn--sm" type="button" data-bulk="packed">Publish linked</button>
+        <button class="btn btn--outline btn--sm" type="button" data-bulk="hide">Unpublish all</button>
+        <button class="btn btn--outline btn--sm" type="button" data-bulk="reset">Reset changes</button>
+        <button class="btn btn--outline btn--sm" type="button" id="copyBtn" disabled>Copy JSON</button>
+        <button class="btn btn--gold btn--sm" type="button" id="saveBtn" disabled>Save library</button>
+      </div>
+    </div>
+
+    <p class="admin-hint" id="adminCount">Loading the vault…</p>
+    <div class="admin-list" id="adminList" aria-busy="true"></div>
+    <div class="load-more-wrap">
+      <button class="btn btn--outline" type="button" id="adminMore" hidden>Load more skins <svg class="ic"><use href="#icon-arrow-right"/></svg></button>
+    </div>
+  </main>
+
+  <footer class="admin-foot">
+    <p>Nothing is uploaded to a server. Publish switches live in <code>data/availability.json</code>; custom skins and download links live in <code>data/custom-skins.json</code>. Connect the site folder once and the admin writes those files for you — then commit and push.</p>
+  </footer>
+
+  <!-- Add skin -->
+  <dialog class="admin-dialog" id="addDialog" aria-labelledby="addTitle">
+    <form method="dialog" class="admin-form" id="addForm">
+      <header class="admin-dialog__head">
+        <div>
+          <p class="eyebrow">Manual upload</p>
+          <h2 id="addTitle">Add a skin</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
+      </header>
+
+      <div class="admin-form__grid">
+        <div class="cover-picker">
+          <label class="cover-picker__drop" for="addCoverFile">
+            <img id="addCoverPreview" alt="" hidden>
+            <span class="cover-picker__empty" id="addCoverEmpty">
+              <svg class="ic"><use href="#icon-image"/></svg>
+              <b>Upload cover</b>
+              <small>PNG, JPG or WebP — 3:4 looks best</small>
+            </span>
+            <input id="addCoverFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+          </label>
+          <p class="cover-picker__or">or paste an image URL</p>
+          <input class="admin-input" id="addCoverUrl" type="url" placeholder="https://…/splash.jpg" autocomplete="off">
+        </div>
+
+        <div class="admin-form__fields">
+          <label class="admin-field">
+            <span>Hero</span>
+            <select class="admin-input" id="addHero" required></select>
+          </label>
+          <label class="admin-field">
+            <span>Skin name</span>
+            <input class="admin-input" id="addName" type="text" placeholder="e.g. Harbinger of Chaos" maxlength="60" required>
+          </label>
+          <div class="admin-field-row">
+            <label class="admin-field">
+              <span>Rarity</span>
+              <select class="admin-input" id="addRarity">
+                <option value="Collector">Collector</option>
+                <option value="Legend">Legend</option>
+                <option value="Supreme">Supreme</option>
+                <option value="Grand">Grand</option>
+                <option value="Epic">Epic</option>
+                <option value="Starlight">Starlight</option>
+                <option value="Exquisite">Exquisite</option>
+                <option value="Deluxe">Deluxe</option>
+                <option value="Exceptional">Exceptional</option>
+                <option value="Common">Common</option>
+                <option value="Skin">Skin (no tier)</option>
+              </select>
+            </label>
+            <label class="admin-field">
+              <span>Release</span>
+              <input class="admin-input" id="addRelease" type="month">
+            </label>
+          </div>
+          <label class="admin-field">
+            <span>Skin file link</span>
+            <input class="admin-input" id="addFile" type="text" placeholder="https://drive.google.com/… or assets/packs/my-skin.zip">
+            <small>Paste a download link, or upload the pack below when a folder is connected.</small>
+          </label>
+          <label class="admin-field">
+            <span>… or upload the pack file</span>
+            <input class="admin-input admin-input--file" id="addPackFile" type="file" accept=".zip,.7z,.rar,.apk,.bin,.skin,.pak">
+            <small>Saved to <code>assets/packs</code> — keep it under 100 MB for GitHub Pages.</small>
+          </label>
+          <div class="admin-field-row">
+            <label class="admin-field">
+              <span>File size (MB, optional)</span>
+              <input class="admin-input" id="addSize" type="number" min="0" step="0.1" placeholder="48.2">
+            </label>
+            <label class="admin-check">
+              <input id="addPublished" type="checkbox" checked>
+              <span>Publish immediately</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <footer class="admin-dialog__foot">
+        <p class="admin-dialog__note" id="addNote">The cover is saved to <code>assets/art/custom</code> when a folder is connected.</p>
+        <div>
+          <button class="btn btn--outline" type="button" data-close-dialog>Cancel</button>
+          <button class="btn btn--gold" type="submit" id="addSubmit"><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Download link -->
+  <dialog class="admin-dialog admin-dialog--sm" id="linkDialog" aria-labelledby="linkTitle">
+    <form method="dialog" class="admin-form" id="linkForm">
+      <header class="admin-dialog__head">
+        <div>
+          <p class="eyebrow">Download link</p>
+          <h2 id="linkTitle">Attach a file</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
+      </header>
+      <div class="admin-form__fields admin-form__fields--single">
+        <p class="admin-dialog__subject" id="linkSubject"></p>
+        <label class="admin-field">
+          <span>File URL or path</span>
+          <input class="admin-input" id="linkUrl" type="text" placeholder="https://… or assets/packs/skin.zip">
+        </label>
+        <label class="admin-field">
+          <span>File size (MB, optional)</span>
+          <input class="admin-input" id="linkSize" type="number" min="0" step="0.1">
+        </label>
+      </div>
+      <footer class="admin-dialog__foot">
+        <button class="btn btn--outline" type="button" id="linkRemove">Remove link</button>
+        <div>
+          <button class="btn btn--outline" type="button" data-close-dialog>Cancel</button>
+          <button class="btn btn--gold" type="submit">Save link</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>
