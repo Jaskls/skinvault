@@ -265,7 +265,9 @@
 
   const fileFor = (skin) => {
     const link = state.links[skin.id];
-    return (link && link.url) || skin.file || '';
+    const raw = (link && link.url) || skin.file || '';
+    const url = String(raw).trim();
+    return /^https:\/\/[^\s]+$/i.test(url) || /^assets\/[a-z0-9][a-z0-9/_.-]*$/i.test(url) ? url : '';
   };
   const sizeFor = (skin) => {
     const link = state.links[skin.id];

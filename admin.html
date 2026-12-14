@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex, nofollow">
@@ -51,6 +52,9 @@
       <div class="admin-top__actions">
         <span class="admin-state" id="adminState"><i></i><span>Loading catalog…</span></span>
         <a class="btn btn--outline btn--sm admin-site-link" href="index.html">Open site <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+        <button class="btn btn--outline btn--sm" type="button" id="lockBtn" title="Unlock publishing with your GitHub admin key">
+          <svg class="ic"><use href="#icon-lock"/></svg><span id="lockLabel">Unlock</span>
+        </button>
         <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
           <svg class="ic icon-moon"><use href="#icon-moon"/></svg>
           <svg class="ic icon-sun"><use href="#icon-sun"/></svg>
@@ -64,7 +68,7 @@
     <div class="admin-intro">
       <p class="eyebrow">Admin <span class="sep">/</span> Skin manager</p>
       <h1>Publish, add, and link skins.</h1>
-      <p>Everything runs on your own files — no cloud bucket. Flip a switch to publish or hide a skin. Use <strong>Add skin</strong> to upload a custom cover and paste a download link, then <strong>Save library</strong> to write <code>data/custom-skins.json</code>. All the built-in art lives in <code>assets/art</code>.</p>
+      <p>Everything runs on your own files — no cloud bucket. Publishing is locked until you unlock this tab with your GitHub admin key, so visitors can browse the manager but cannot change a single skin. Flip a switch to publish or hide a skin. Use <strong>Add skin</strong> to upload a custom cover and a download link, then <strong>Save library</strong> to commit <code>data/custom-skins.json</code> straight to GitHub.</p>
     </div>
 
     <div class="admin-stats">
@@ -109,8 +113,41 @@
   </main>
 
   <footer class="admin-foot">
-    <p>Nothing is uploaded to a server. Publish switches live in <code>data/availability.json</code>; custom skins and download links live in <code>data/custom-skins.json</code>. Connect the site folder once and the admin writes those files for you — then commit and push.</p>
+    <p>Nothing is stored on a server. The admin key stays in this browser tab and writes go through the GitHub API with your own permissions — there is no password or secret in the site files. Lock the tab when you are done (or just close it).</p>
   </footer>
+
+  <!-- Unlock -->
+  <dialog class="admin-dialog admin-dialog--sm" id="authDialog" aria-labelledby="authTitle">
+    <form method="dialog" class="admin-form" id="authForm">
+      <header class="admin-dialog__head">
+        <div>
+          <p class="eyebrow">Secure publishing</p>
+          <h2 id="authTitle">Unlock the manager</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
+      </header>
+      <div class="admin-form__fields admin-form__fields--single">
+        <p class="admin-dialog__subject">Only a GitHub key with write access to <code>Jaskls/skinvault</code> can publish. There is no password in the site code, so there is nothing for visitors to steal or bypass.</p>
+        <label class="admin-field">
+          <span>GitHub admin key</span>
+          <input class="admin-input" id="authToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="github_pat_…">
+          <small>Create a fine-grained token for this repository with <strong>Contents: Read and write</strong>. It is held in this tab only — closing the tab locks the manager.</small>
+        </label>
+        <label class="admin-check">
+          <input id="authShow" type="checkbox">
+          <span>Show key</span>
+        </label>
+        <p class="admin-field" id="authNote" aria-live="polite"></p>
+      </div>
+      <footer class="admin-dialog__foot">
+        <button class="btn btn--outline" type="button" data-close-dialog>Cancel</button>
+        <div>
+          <a class="btn btn--outline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create key <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
+          <button class="btn btn--gold" type="submit" id="authSubmit"><svg class="ic"><use href="#icon-lock"/></svg>Unlock</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
 
   <!-- Add skin -->
   <dialog class="admin-dialog" id="addDialog" aria-labelledby="addTitle">

@@ -608,3 +608,27 @@ select.admin-input { padding-right: 30px; cursor: pointer; }
   font-size: 11.5px;
   cursor: pointer;
 }
+
+/* ---------- Secure publishing ---------- */
+#lockBtn.is-connected { border-color: var(--teal-500); color: var(--teal-700); }
+#lockBtn.is-connected .ic { color: var(--teal-600); }
+
+#authDialog .admin-dialog__subject {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+#authNote {
+  min-height: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+#authNote.is-error { color: #b42318; }
+#authNote.is-ok { color: var(--teal-700); }
+
+.admin-input[type="password"] { letter-spacing: .08em; }

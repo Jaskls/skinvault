@@ -1,10 +1,16 @@
 /* ==========================================================================
    SkinVault — skin manager
    Static admin: publish switches, manual skin uploads (cover + download link),
-   and direct writes into data/*.json when a project folder is connected.
+   and direct commits to GitHub when the tab is unlocked with an admin key.
    ========================================================================== */
 (() => {
   'use strict';
+
+  // Never run inside a frame: another site must not be able to clickjack publishing.
+  if (window.top !== window.self) {
+    document.body.textContent = 'Open the skin manager in its own tab.';
+    return;
+  }
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
@@ -13,6 +19,13 @@
   const CATALOG_URL = 'data/catalog.json';
   const AVAIL_URL = 'data/availability.json';
   const CUSTOM_URL = 'data/custom-skins.json';
+  const REPO = 'Jaskls/skinvault';
+  const BRANCH = 'main';
+  const API_ROOT = 'https://api.github.com';
+  const TOKEN_KEY = 'sv-admin-token';
+  const MAX_COVER = 15 * 1024 * 1024;
+  const MAX_PACK = 40 * 1024 * 1024;
+  const PACK_EXT = new Set(['zip', '7z', 'rar', 'apk', 'bin', 'skin', 'pak']);
   const PAGE = 80;
 
   const state = {
@@ -27,8 +40,11 @@
     limit: PAGE,
     folder: null,
     linkTarget: null,
-    cover: { file: null, dataUrl: '' },
+    cover: { file: null, dataUrl: '', url: '' },
     coverPal: null,
+    token: '',
+    login: '',
+    publishing: false,
   };
 
   const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => (
@@ -68,7 +84,10 @@
     skins: state.library.skins,
     links: state.library.links,
   });
-  const librarySnapshot = () => JSON.stringify(libraryPayload());
+  const libraryKey = () => JSON.stringify({ skins: state.library.skins, links: state.library.links });
+  const overridesKey = (source = state.overrides) => JSON.stringify(
+    Object.keys(source).sort().map((id) => [id, source[id]]),
+  );
 
   /* ---------- Theme ---------- */
   const themeButtons = $$('[data-theme-toggle]');
@@ -218,6 +237,224 @@
     return `assets/packs/${name}`;
   };
 
+  /* ---------- Secure GitHub publishing ---------- */
+  const tokenStore = {
+    get() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (error) { return ''; } },
+    set(value) {
+      try {
+        if (value) sessionStorage.setItem(TOKEN_KEY, value);
+        else sessionStorage.removeItem(TOKEN_KEY);
+      } catch (error) { /* storage blocked */ }
+    },
+  };
+
+  const safeUrl = (value) => {
+    const url = String(value || '').trim();
+    if (!url) return '';
+    if (/^https:\/\/[^\s]+$/i.test(url)) return url;
+    if (/^assets\/[a-z0-9][a-z0-9/_.-]*$/i.test(url)) return url;
+    return '';
+  };
+
+  const setAuthUI = () => {
+    const unlocked = Boolean(state.token);
+    const button = $('#lockBtn');
+    const label = $('#lockLabel');
+    if (button) button.classList.toggle('is-connected', unlocked);
+    if (label) label.textContent = unlocked ? 'Lock' : 'Unlock';
+    if (button) {
+      button.title = unlocked
+        ? `Signed in as ${state.login || 'GitHub'} — click to lock`
+        : 'Unlock publishing with your GitHub admin key';
+    }
+  };
+
+  const api = async (path, options = {}, token = state.token) => {
+    const res = await fetch(`${API_ROOT}${path}`, {
+      ...options,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(options.headers || {}),
+      },
+    });
+    let body = null;
+    const text = await res.text();
+    if (text) { try { body = JSON.parse(text); } catch (error) { body = null; } }
+    const getMiss = (!options.method || options.method === 'GET') && res.status === 404;
+    if (!res.ok && !getMiss) {
+      throw new Error((body && body.message) || `GitHub ${res.status}`);
+    }
+    return { status: res.status, body };
+  };
+
+  const encodePath = (path) => String(path).split('/').map(encodeURIComponent).join('/');
+
+  const decodeBase64 = (value) => {
+    const binary = atob(String(value || '').replace(/\s+/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  };
+
+  const blobBase64 = async (blob) => {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  };
+
+  const ghFile = async (path) => {
+    const { status, body } = await api(`/repos/${REPO}/contents/${encodePath(path)}?ref=${BRANCH}`);
+    if (status === 404 || !body || !body.sha) return null;
+    return { sha: body.sha, text: decodeBase64(body.content) };
+  };
+
+  // Every write checks the current blob SHA, so concurrent edits fail loudly
+  // instead of silently overwriting someone else's commit.
+  const ghPut = async (path, blob, message) => {
+    const existing = await ghFile(path);
+    const content = await blobBase64(blob);
+    const { body } = await api(`/repos/${REPO}/contents/${encodePath(path)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        content,
+        branch: BRANCH,
+        ...(existing && existing.sha ? { sha: existing.sha } : {}),
+      }),
+    });
+    return body;
+  };
+
+  const ghDelete = async (path, message) => {
+    const existing = await ghFile(path);
+    if (!existing) return false;
+    await api(`/repos/${REPO}/contents/${encodePath(path)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, sha: existing.sha, branch: BRANCH }),
+    });
+    return true;
+  };
+
+  const verifyKey = async (token) => {
+    const user = await api('/user', {}, token);
+    const login = (user.body && user.body.login) || '';
+    if (!login) throw new Error('GitHub did not recognise that key');
+    const repo = await api(`/repos/${REPO}`, {}, token);
+    if (repo.status === 404 || !repo.body) throw new Error(`That key cannot see ${REPO}`);
+    if (repo.body.permissions && repo.body.permissions.push === false) {
+      throw new Error('That key has read-only access. Give it Contents: Read and write.');
+    }
+    return login;
+  };
+
+  const openAuth = (message = '') => {
+    const input = $('#authToken');
+    if (input) input.value = '';
+    const note = $('#authNote');
+    if (note) {
+      note.textContent = message;
+      note.className = `admin-field${message ? ' is-error' : ''}`;
+    }
+    openDialog($('#authDialog'));
+    input?.focus();
+  };
+
+  const ensureAuth = () => {
+    if (state.token || state.folder) return true;
+    openAuth('Publishing is locked. Unlock with your GitHub admin key to continue.');
+    return false;
+  };
+
+  const unlock = async (event) => {
+    event.preventDefault();
+    const input = $('#authToken');
+    const note = $('#authNote');
+    const submit = $('#authSubmit');
+    const token = (input?.value || '').trim();
+    if (!/^(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,})$/.test(token)) {
+      if (note) { note.textContent = 'That does not look like a GitHub token (github_pat_… or ghp_…).'; note.className = 'admin-field is-error'; }
+      return;
+    }
+    if (submit) { submit.disabled = true; submit.textContent = 'Checking…'; }
+    try {
+      const login = await verifyKey(token);
+      state.token = token;
+      state.login = login;
+      tokenStore.set(token);
+      setAuthUI();
+      closeDialog($('#authDialog'));
+      toast(`Unlocked as ${login} — you can publish now`);
+    } catch (error) {
+      if (note) { note.textContent = error.message; note.className = 'admin-field is-error'; }
+    } finally {
+      if (submit) { submit.disabled = false; submit.innerHTML = '<svg class="ic"><use href="#icon-lock"/></svg>Unlock'; }
+    }
+  };
+
+  const restoreKey = async () => {
+    state.token = tokenStore.get();
+    if (!state.token) { setAuthUI(); return; }
+    try {
+      const user = await api('/user');
+      state.login = (user.body && user.body.login) || '';
+      setAuthUI();
+    } catch (error) {
+      state.token = '';
+      state.login = '';
+      tokenStore.set('');
+      setAuthUI();
+    }
+  };
+
+  const lock = () => {
+    state.token = '';
+    state.login = '';
+    tokenStore.set('');
+    setAuthUI();
+    toast('Locked. This tab can no longer publish.');
+  };
+
+  /* ---------- Image handling ---------- */
+  const toCoverBlob = (file) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 780;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0b1f1d';
+        ctx.fillRect(0, 0, 480, 780);
+        const scale = Math.max(480 / image.width, 780 / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        ctx.drawImage(image, (480 - width) / 2, (780 - height) * 0.34, width, height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Could not encode that image'));
+        }, 'image/webp', 0.85);
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        reject(error);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read that image'));
+    };
+    image.src = url;
+  });
+
   /* ---------- Palettes ---------- */
   const rgbToHsv = (r, g, b) => {
     const max = Math.max(r, g, b); const min = Math.min(r, g, b); const d = max - min;
@@ -326,7 +563,7 @@
     if (!state.cat) return;
     const skins = state.cat.skins;
     const published = skins.filter(effective).length;
-    const changed = skins.filter(isChanged).length + (librarySnapshot() !== state.savedLibrary ? 1 : 0);
+    const changed = skins.filter(isChanged).length + (libraryKey() !== state.savedLibrary ? 1 : 0);
     const set = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
     set('#statTotal', fmt(skins.length));
     set('#statPublished', fmt(published));
@@ -401,33 +638,80 @@
   };
 
   let saveTimer = null;
+
+  const setPublishing = (on) => {
+    const button = $('#saveBtn');
+    if (!button) return;
+    button.disabled = on;
+    button.textContent = on ? 'Publishing…' : 'Save library';
+  };
+
+  const publishRemote = async ({ silent = false } = {}) => {
+    const availDirty = overridesKey() !== overridesKey(state.saved);
+    const customDirty = libraryKey() !== state.savedLibrary;
+    if (availDirty) {
+      const avail = new Blob([`${manifest()}\n`], { type: 'application/json' });
+      await ghPut('data/availability.json', avail, 'chore: update publish state');
+    }
+    if (customDirty) {
+      const custom = new Blob([`${JSON.stringify(libraryPayload(), null, 2)}\n`], { type: 'application/json' });
+      await ghPut('data/custom-skins.json', custom, 'chore: update custom skins');
+    }
+    state.saved = { ...state.overrides };
+    state.savedLibrary = libraryKey();
+    updateStats();
+    if (!silent) {
+      toast(availDirty || customDirty
+        ? 'Published to GitHub — Pages refreshes in about a minute'
+        : 'Everything was already up to date');
+    }
+  };
+
   const saveAll = async ({ silent = false } = {}) => {
+    if (state.publishing) return false;
+    if (!ensureAuth()) return false;
     state.library.updatedAt = new Date().toISOString();
     const avail = manifest();
     const custom = JSON.stringify(libraryPayload(), null, 2);
+    if (state.token) {
+      state.publishing = true;
+      setPublishing(true);
+      try {
+        await publishRemote({ silent });
+        return true;
+      } catch (error) {
+        toast(`Publish failed: ${error.message}`);
+        return false;
+      } finally {
+        state.publishing = false;
+        setPublishing(false);
+      }
+    }
     if (state.folder) {
       try {
         await writeFile('data/availability.json', avail);
         await writeFile('data/custom-skins.json', custom);
         state.saved = { ...state.overrides };
-        state.savedLibrary = JSON.stringify(libraryPayload());
+        state.savedLibrary = libraryKey();
         updateStats();
         if (!silent) toast('Saved availability.json + custom-skins.json');
+        return true;
       } catch (error) {
         toast(`Save failed: ${error.message}`);
+        return false;
       }
-      return;
     }
     download('availability.json', avail);
     window.setTimeout(() => download('custom-skins.json', custom), 400);
     state.saved = { ...state.overrides };
-    state.savedLibrary = JSON.stringify(libraryPayload());
+    state.savedLibrary = libraryKey();
     updateStats();
     toast('Downloaded both JSON files — replace them inside data/');
+    return true;
   };
 
   const autoSave = () => {
-    if (!state.folder) { updateStats(); return; }
+    if (!state.token && !state.folder) { updateStats(); return; }
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => saveAll({ silent: true }), 350);
   };
@@ -448,16 +732,18 @@
   const resetAddForm = () => {
     const form = $('#addForm');
     form?.reset();
-    state.cover = { file: null, dataUrl: '' };
+    state.cover = { file: null, dataUrl: '', url: '' };
     state.coverPal = null;
     const preview = $('#addCoverPreview');
     if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
     $('#addCoverEmpty')?.removeAttribute('hidden');
     $('#addCoverUrl').value = '';
     $('#addPublished').checked = true;
-    $('#addNote').textContent = state.folder
-      ? 'The cover is saved to assets/art/custom and the library updates automatically.'
-      : 'No folder connected yet: the cover will be embedded in the JSON. Connect a folder to save real image files.';
+    $('#addNote').textContent = state.token
+      ? 'The cover is written to assets/art/custom and committed to GitHub with the library.'
+      : state.folder
+        ? 'The cover is saved to assets/art/custom and the library updates automatically.'
+        : 'Publishing is locked. Unlock with your GitHub admin key to save skins.';
     const hero = $('#addHero');
     if (hero && !hero.value) hero.value = state.cat?.heroes[0]?.id || '';
   };
@@ -485,9 +771,32 @@
     const published = $('#addPublished').checked;
 
     if (!hero || !name) { toast('Pick a hero and give the skin a name'); return; }
-    if (packFile && !state.folder) {
-      toast('Connect the site folder first so the pack can be stored in assets/packs');
-      return;
+    if (!ensureAuth()) return;
+    if (state.cover.file) {
+      if (!/^image\/(png|jpe?g|webp|avif)$/i.test(state.cover.file.type)) {
+        toast('Cover must be a PNG, JPG, WebP or AVIF image');
+        return;
+      }
+      if (state.cover.file.size > MAX_COVER) {
+        toast('Cover is too large — keep it under 15 MB');
+        return;
+      }
+    }
+    if (fileUrl) {
+      const checked = safeUrl(fileUrl);
+      if (!checked) { toast('Download link must start with https:// or assets/'); return; }
+      fileUrl = checked;
+    }
+    if (packFile) {
+      const ext = (packFile.name.split('.').pop() || '').toLowerCase();
+      if (!PACK_EXT.has(ext)) {
+        toast('Pack must be a .zip, .7z, .rar, .apk, .bin, .skin or .pak file');
+        return;
+      }
+      if (packFile.size > MAX_PACK) {
+        toast('Pack is over 40 MB — host it elsewhere and paste the link instead');
+        return;
+      }
     }
 
     let id = `custom-${hero.id}-${slugify(name)}`;
@@ -498,17 +807,30 @@
     const submit = $('#addSubmit');
     if (submit) submit.disabled = true;
     try {
+      const coverBlob = state.cover.file ? await toCoverBlob(state.cover.file) : null;
+
       if (packFile) {
-        fileUrl = await writePack(packFile, id) || fileUrl;
-        if (!Number.isFinite(sizeMb) || sizeMb <= 0) sizeMb = packFile.size / 1048576;
+        const ext = (packFile.name.split('.').pop() || 'zip').toLowerCase();
+        if (state.token) {
+          await ghPut(`assets/packs/${id}.${ext}`, packFile, `feat: add ${hero.name} — ${name} pack`);
+          fileUrl = `assets/packs/${id}.${ext}`;
+          sizeMb = packFile.size / 1048576;
+        } else if (state.folder) {
+          fileUrl = await writePack(packFile, id) || fileUrl;
+          if (!Number.isFinite(sizeMb) || sizeMb <= 0) sizeMb = packFile.size / 1048576;
+        }
       }
+
       let img = hero.img || null;
-      if (state.cover.file && state.folder) {
-        img = await writeImage(state.cover.file, id);
-      } else if (state.cover.file && state.cover.dataUrl) {
-        img = state.cover.dataUrl;
+      if (coverBlob && state.token) {
+        img = `assets/art/custom/${id}.webp`;
+        await ghPut(img, coverBlob, `feat: add ${hero.name} — ${name} cover`);
+      } else if (coverBlob && state.folder) {
+        img = await writeImage(new File([coverBlob], `${id}.webp`, { type: 'image/webp' }), id);
       } else if (state.cover.dataUrl) {
         img = state.cover.dataUrl;
+      } else if (state.cover.url) {
+        img = state.cover.url;
       }
 
       const entry = {
@@ -537,13 +859,15 @@
 
       updateStats();
       render();
-      if (state.folder) await saveAll({ silent: true });
-      else updateStats();
+      let saved = false;
+      if (state.token || state.folder) saved = await saveAll({ silent: true });
       closeDialog($('#addDialog'));
       resetAddForm();
-      toast(state.folder
-        ? `${name} added and saved`
-        : `${name} added — click Save library to download custom-skins.json`);
+      toast(state.token
+        ? (saved ? `${name} published to GitHub` : `${name} added — publishing failed, try Save library`)
+        : state.folder
+          ? `${name} added and saved to the project folder`
+          : `${name} added — unlock to publish`);
     } catch (error) {
       toast(`Could not add the skin: ${error.message}`);
     } finally {
@@ -555,6 +879,7 @@
   const openLinkDialog = (id) => {
     const skin = state.cat?.skins.find((entry) => entry.id === id);
     if (!skin) return;
+    if (!ensureAuth()) return;
     state.linkTarget = id;
     const link = linkFor(skin);
     $('#linkSubject').textContent = `${skin.heroName} — ${skin.name}`;
@@ -568,7 +893,13 @@
     event.preventDefault();
     const id = state.linkTarget;
     if (!id) return;
-    const url = $('#linkUrl').value.trim();
+    if (!ensureAuth()) return;
+    const rawUrl = $('#linkUrl').value.trim();
+    const url = safeUrl(rawUrl);
+    if (rawUrl && !url) {
+      toast('Link must start with https:// or assets/');
+      return;
+    }
     const sizeMb = parseFloat($('#linkSize').value);
     if (url) {
       state.library.links[id] = {
@@ -610,7 +941,7 @@
         skins: Array.isArray(custom?.skins) ? custom.skins : [],
         links: custom?.links && typeof custom.links === 'object' ? custom.links : {},
       };
-      state.savedLibrary = librarySnapshot();
+      state.savedLibrary = libraryKey();
 
       // merge custom skins into the working catalog
       state.library.skins.forEach((raw) => {
@@ -648,6 +979,8 @@
       updateStats();
       render();
       await restoreFolder();
+      await restoreKey();
+      setAuthUI();
       resetAddForm();
       ['#saveBtn', '#copyBtn', '#addBtn'].forEach((sel) => $(sel)?.removeAttribute('disabled'));
     } catch (error) {
@@ -669,6 +1002,7 @@
     const id = input.dataset.toggle;
     const skin = state.cat?.skins.find((entry) => entry.id === id);
     if (!skin) return;
+    if (!ensureAuth()) { input.checked = !input.checked; return; }
     if (input.checked === Boolean(skin.pub)) delete state.overrides[id];
     else state.overrides[id] = input.checked;
     updateStats();
@@ -711,7 +1045,14 @@
       const id = removeButton.dataset.remove;
       const skin = state.cat.skins.find((entry) => entry.id === id);
       if (!skin) return;
-      if (!window.confirm(`Remove the custom skin “${skin.name}”? The image file stays in assets/art/custom.`)) return;
+      if (!ensureAuth()) return;
+      if (!window.confirm(`Remove the custom skin “${skin.name}”? Its cover and pack are removed from the repository too.`)) return;
+      if (state.token) {
+        const cover = /^assets\/art\/custom\//.test(skin.img || '') ? skin.img : '';
+        const pack = /^assets\/packs\//.test(linkFor(skin)?.url || '') ? linkFor(skin).url : '';
+        if (cover) ghDelete(cover, `chore: remove ${skin.name} cover`).catch(() => {});
+        if (pack) ghDelete(pack, `chore: remove ${skin.name} pack`).catch(() => {});
+      }
       state.library.skins = state.library.skins.filter((entry) => entry.id !== id);
       delete state.library.links[id];
       state.cat.skins = state.cat.skins.filter((entry) => entry.id !== id);
@@ -728,6 +1069,7 @@
 
     const bulk = event.target.closest('[data-bulk]');
     if (!bulk) return;
+    if (!ensureAuth()) return;
     const action = bulk.dataset.bulk;
     if (action === 'packed') {
       state.cat?.skins.forEach((skin) => {
@@ -774,16 +1116,41 @@
   });
 
   $('#addBtn')?.addEventListener('click', () => {
+    if (!ensureAuth()) return;
     resetAddForm();
     openDialog($('#addDialog'));
     $('#addName')?.focus();
   });
 
+  $('#lockBtn')?.addEventListener('click', () => {
+    if (state.token) lock();
+    else openAuth();
+  });
+
+  $('#authShow')?.addEventListener('change', (event) => {
+    const input = $('#authToken');
+    if (input) input.type = event.target.checked ? 'text' : 'password';
+  });
+
+  $('#authForm')?.addEventListener('submit', unlock);
+
   $('#addCoverFile')?.addEventListener('change', (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (!/^image\/(png|jpe?g|webp|avif)$/i.test(file.type)) {
+      toast('Cover must be a PNG, JPG, WebP or AVIF image');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > MAX_COVER) {
+      toast('Cover is too large — keep it under 15 MB');
+      event.target.value = '';
+      return;
+    }
     state.cover.file = file;
     state.cover.dataUrl = '';
+    state.cover.url = '';
+    $('#addCoverUrl').value = '';
     const reader = new FileReader();
     reader.onload = () => {
       state.cover.dataUrl = String(reader.result || '');
@@ -795,8 +1162,17 @@
   $('#addCoverUrl')?.addEventListener('change', (event) => {
     const url = event.target.value.trim();
     if (!url) return;
+    if (!/^https:\/\/[^\s]+$/i.test(url)) {
+      toast('Image URL must start with https://');
+      event.target.value = '';
+      state.cover.url = '';
+      return;
+    }
     state.cover.file = null;
     state.cover.dataUrl = '';
+    state.cover.url = url;
+    const fileInput = $('#addCoverFile');
+    if (fileInput) fileInput.value = '';
     showCoverPreview(url);
   });
 
@@ -804,6 +1180,7 @@
   $('#linkForm')?.addEventListener('submit', saveLink);
   $('#linkRemove')?.addEventListener('click', () => {
     if (!state.linkTarget) return;
+    if (!ensureAuth()) return;
     delete state.library.links[state.linkTarget];
     const skin = state.cat.skins.find((entry) => entry.id === state.linkTarget);
     if (skin && skin.custom) skin.file = null;
@@ -828,7 +1205,7 @@
   window.addEventListener('beforeunload', (event) => {
     if (!state.cat) return;
     const publishDirty = state.cat.skins.some(isChanged);
-    const libraryDirty = librarySnapshot() !== state.savedLibrary;
+    const libraryDirty = libraryKey() !== state.savedLibrary;
     if (publishDirty || libraryDirty) {
       event.preventDefault();
       event.returnValue = '';

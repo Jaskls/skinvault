@@ -35,35 +35,51 @@ All artwork is bundled locally in `assets/art`: `heroes/<slug>.webp`,
 `skins/<skin-id>.webp`, `featured/<skin-id>.webp` — 480×780 cards and 960×1560
 carousel art. No cloud bucket is needed at runtime.
 
+## Unlocking the skin manager
+
+Publishing is gated by your own GitHub credentials, so the public admin page
+cannot be used to change anything.
+
+1. Open `admin.html`.
+2. Press **Unlock** and paste a fine-grained GitHub token for
+   `Jaskls/skinvault` with **Contents: Read and write**
+   ([create one](https://github.com/settings/personal-access-tokens/new)).
+3. The token is checked against the GitHub API, kept in `sessionStorage` for
+   this tab only, and cleared by **Lock** or closing the tab.
+
+There is no password or shared secret in the site files, so visitors have
+nothing to steal or bypass. Only a token that can already push to the
+repository can publish; everything else is read-only.
+
 ## Adding a skin
 
-1. Open `admin.html` through a local server (see below).
-2. Press **Add skin**, pick the hero, name, rarity and release.
+1. Unlock the manager (see above), then press **Add skin**.
+2. Pick the hero, name, rarity and release.
 3. Upload a cover image (or paste an image URL) and either paste a download
    link or upload the skin pack file.
-4. Press **Save library** — `data/custom-skins.json` is written (or downloaded
-   when no folder is connected). Commit and push.
+4. Press **Add skin** — the cover, pack, and `data/custom-skins.json` are
+   committed to GitHub in one go. GitHub Pages refreshes in about a minute.
 
-**Connect folder** lets the admin write `assets/art/custom/*`, `assets/packs/*`,
-and the JSON files straight into the project folder using the File System
-Access API (Chrome/Edge). Without it, JSON is downloaded and uploaded cover
-images are embedded as data URLs.
+**Connect folder** still works for local editing: it writes
+`assets/art/custom/*`, `assets/packs/*`, and the JSON files straight into the
+project folder using the File System Access API (Chrome/Edge), and you commit
+with git as usual.
 
 ## Publishing a skin
 
-1. Open `admin.html` and flip a skin's switch on/off.
-2. Press **Save library** to write `data/availability.json` (and
-   `data/custom-skins.json`).
-3. Commit and push.
+1. Unlock the manager.
+2. Flip a skin's switch on or off — the change commits `data/availability.json`
+   automatically.
+3. Only the file that actually changed is committed, so switches don't create
+   noisy two-file commits.
 
 A published skin with a file link gets a real **Get / Download** link. A
 published skin without a file shows a button that explains no file is linked
 yet. `downloadsEnabled` stays `false` in the manifest; download behavior is
 driven per-skin by the links in `data/custom-skins.json`.
 
-The admin page is static and has no login; it only writes local files or
-downloads JSON, so it is safe to ship, but it is intentionally unlinked and
-marked `noindex`.
+The admin page is intentionally unlinked and marked `noindex`, and it refuses
+to run inside an iframe so it cannot be clickjacked.
 
 ## Run locally
 
