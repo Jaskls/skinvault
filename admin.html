@@ -10,6 +10,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23073C37'/%3E%3Cpath d='M16 6l7 5-3 10.5H12L9 11l7-5z' fill='%232BC4AE'/%3E%3C/svg%3E">
   <script>
     (function () {
+      var host = String(location.hostname || '').toLowerCase();
+      var allowed = location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      if (!allowed) {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.documentElement.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Access denied</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#071311;color:#e9f7f4;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif"><main style="max-width:560px;padding:32px"><h1 style="margin:0 0 10px;font-size:28px">Access denied</h1><p style="margin:0;color:#9dc7bf">This admin page is local-only.</p></main></body>';
+        });
+        window.__ADMIN_BLOCKED__ = true;
+      }
       try {
         var saved = localStorage.getItem('sv-theme');
         document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';

@@ -6,6 +6,14 @@
 (() => {
   'use strict';
 
+  // Local-only guard: admin must not run on a public website.
+  const host = String(location.hostname || '').toLowerCase();
+  const allowed = location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (!allowed) {
+    document.documentElement.innerHTML = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Access denied</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#071311;color:#e9f7f4;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif"><main style="max-width:560px;padding:32px"><h1 style="margin:0 0 10px;font-size:28px">Access denied</h1><p style="margin:0;color:#9dc7bf">This admin page is local-only and cannot be used from a public site.</p></main></body>';
+    throw new Error('Admin blocked on non-local host');
+  }
+
   // Never run inside a frame: another site must not be able to clickjack publishing.
   if (window.top !== window.self) {
     document.body.textContent = 'Open the skin manager in its own tab.';

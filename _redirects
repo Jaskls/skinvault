@@ -1,0 +1,5 @@
+/admin /404.html 404
+/admin.html /404.html 404
+/admin/* /404.html 404
+/assets/js/admin.js /404.html 404
+/assets/css/admin.css /404.html 404
