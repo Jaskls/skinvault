@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SkinVault — homepage interactions
+   JayScript — homepage interactions
    Renders the hero roster + skin catalog from data/catalog.json, applies the
    admin publish manifest (data/availability.json) and wires every interaction.
    ========================================================================== */
@@ -1075,7 +1075,7 @@
       syncFavorites();
       document.documentElement.dataset.vault = 'ready';
     } catch (error) {
-      console.error('SkinVault catalog failed to load:', error);
+      console.error('JayScript catalog failed to load:', error);
       showLoadError();
     }
   };

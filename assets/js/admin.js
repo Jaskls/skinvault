@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SkinVault — skin manager
+   JayScript — skin manager
    Static admin: publish switches, manual skin uploads (cover + download link),
    and direct commits to GitHub when the tab is unlocked with an admin key.
    ========================================================================== */
