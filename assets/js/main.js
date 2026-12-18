@@ -103,6 +103,7 @@
         pub: raw.pub !== false,
         size: raw.size || null,
         file: raw.file || null,
+        gate: raw.gate || null,
         custom: true,
       });
       known.add(raw.id);
@@ -263,11 +264,15 @@
       </div>
     </article>`;
 
-  const fileFor = (skin) => {
-    const link = state.links[skin.id];
-    const raw = (link && link.url) || skin.file || '';
-    const url = String(raw).trim();
+  const safeLink = (value) => {
+    const url = String(value || '').trim();
+    if (!url) return '';
     return /^https:\/\/[^\s]+$/i.test(url) || /^assets\/[a-z0-9][a-z0-9/_.-]*$/i.test(url) ? url : '';
+  };
+  const fileFor = (skin) => {
+    const link = state.links[skin.id] || {};
+    // Users click the gate (Safelinku) first when present; it should redirect to the real file.
+    return safeLink(link.gate) || safeLink(link.url) || safeLink(skin.gate) || safeLink(skin.file);
   };
   const sizeFor = (skin) => {
     const link = state.links[skin.id];

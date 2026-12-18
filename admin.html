@@ -68,7 +68,7 @@
     <div class="admin-intro">
       <p class="eyebrow">Admin <span class="sep">/</span> Skin manager</p>
       <h1>Publish, add, and link skins.</h1>
-      <p>Everything runs on your own files — no cloud bucket. Publishing is locked until you unlock this tab with your GitHub admin key, so visitors can browse the manager but cannot change a single skin. Flip a switch to publish or hide a skin. Use <strong>Add skin</strong> to upload a custom cover and a download link, then <strong>Save library</strong> to commit <code>data/custom-skins.json</code> straight to GitHub.</p>
+      <p>Everything runs on your own files — no cloud bucket. Publishing is locked until you unlock this tab with your GitHub admin key. Add a cover, a real MediaFire file, and a <strong>Safelinku</strong> link so downloads pass through Safelinku first (you earn), then go to the real file.</p>
     </div>
 
     <div class="admin-stats">
@@ -207,14 +207,19 @@
             </label>
           </div>
           <label class="admin-field">
-            <span>Skin file link</span>
-            <input class="admin-input" id="addFile" type="text" placeholder="https://drive.google.com/… or assets/packs/my-skin.zip">
-            <small>Paste a download link, or upload the pack below when a folder is connected.</small>
+            <span>Real file link (MediaFire / direct)</span>
+            <input class="admin-input" id="addFile" type="text" placeholder="https://www.mediafire.com/file/...">
+            <small>The actual skin file. This is where Safelinku should send users after.</small>
           </label>
           <label class="admin-field">
-            <span>… or upload the pack file</span>
+            <span>Safelinku link (opens first)</span>
+            <input class="admin-input" id="addGate" type="text" placeholder="https://safelinku.com/...">
+            <small>Recommended. The Download/Get button opens this first so you earn, then Safelinku forwards to the real file above.</small>
+          </label>
+          <label class="admin-field">
+            <span>Or upload the pack file</span>
             <input class="admin-input admin-input--file" id="addPackFile" type="file" accept=".zip,.7z,.rar,.apk,.bin,.skin,.pak">
-            <small>Saved to <code>assets/packs</code> — keep it under 100 MB for GitHub Pages.</small>
+            <small>Saved to <code>assets/packs</code> - keep it under 100 MB for GitHub Pages.</small>
           </label>
           <div class="admin-field-row">
             <label class="admin-field">
@@ -252,8 +257,14 @@
       <div class="admin-form__fields admin-form__fields--single">
         <p class="admin-dialog__subject" id="linkSubject"></p>
         <label class="admin-field">
-          <span>File URL or path</span>
-          <input class="admin-input" id="linkUrl" type="text" placeholder="https://… or assets/packs/skin.zip">
+          <span>Real file link (MediaFire / direct)</span>
+          <input class="admin-input" id="linkUrl" type="text" placeholder="https://www.mediafire.com/file/...">
+          <small>The actual download file (MediaFire or direct).</small>
+        </label>
+        <label class="admin-field">
+          <span>Safelinku link (opens first)</span>
+          <input class="admin-input" id="linkGate" type="text" placeholder="https://safelinku.com/...">
+          <small>Recommended. Download opens this first so you earn, then Safelinku forwards to the real file.</small>
         </label>
         <label class="admin-field">
           <span>File size (MB, optional)</span>

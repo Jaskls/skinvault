@@ -55,9 +55,12 @@ repository can publish; everything else is read-only.
 
 1. Unlock the manager (see above), then press **Add skin**.
 2. Pick the hero, name, rarity and release.
-3. Upload a cover image (or paste an image URL) and either paste a download
-   link or upload the skin pack file.
-4. Press **Add skin** — the cover, pack, and `data/custom-skins.json` are
+3. Upload a cover image (or paste an image URL).
+4. Paste the **real file link** (MediaFire / direct / or upload a pack).
+5. Paste your **Safelinku link** (from https://safelinku.com/member/links/new) —
+   this is the link the Download/Get button opens first so you earn, then Safelinku
+   forwards the user to the real file. (You can leave it blank for a direct link.)
+6. Press **Add skin** — the cover, pack, and `data/custom-skins.json` are
    committed to GitHub in one go. GitHub Pages refreshes in about a minute.
 
 **Connect folder** still works for local editing: it writes

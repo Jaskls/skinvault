@@ -532,7 +532,7 @@
     const published = effective(skin);
     const changed = isChanged(skin);
     const link = linkFor(skin);
-    const packLabel = link ? 'File linked' : 'No file yet';
+    const packLabel = link ? (link.gate && link.url ? 'Safelinku + file' : link.gate ? 'Safelinku linked' : 'File linked') : 'No file yet';
     return `
     <div class="admin-row${published ? ' is-published' : ''}${changed ? ' is-changed' : ''}${skin.custom ? ' is-custom' : ''}" data-id="${esc(skin.id)}">
       <span class="admin-thumb" style="${palVars(skin.pal)}">
@@ -544,8 +544,8 @@
       </div>
       <div class="admin-row__pack${link ? '' : ' is-missing'}">
         <b>${packLabel}</b>
-        <span>${link ? (sizeLabel(link.size) || 'link ready') : 'add a download link'}</span>
-        <button class="admin-link-btn" type="button" data-link-edit="${esc(skin.id)}"><svg class="ic"><use href="#icon-link"/></svg>${link ? 'Edit link' : 'Attach link'}</button>
+        <span>${link ? [link.gate ? 'Safelinku' : '', link.url ? 'file' : '', sizeLabel(link.size)].filter(Boolean).join(' · ') || 'link ready' : 'add a download link'}</span>
+        <button class="admin-link-btn" type="button" data-link-edit="${esc(skin.id)}"><svg class="ic"><use href="#icon-link"/></svg>${link ? 'Edit links' : 'Attach links'}</button>
       </div>
       <div class="admin-row__state${published ? ' is-on' : ''}">${published ? 'Live' : 'Hidden'}${changed ? ' *' : ''}</div>
       <div class="admin-row__actions">
@@ -738,6 +738,8 @@
     if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
     $('#addCoverEmpty')?.removeAttribute('hidden');
     $('#addCoverUrl').value = '';
+    const gate = $('#addGate');
+    if (gate) gate.value = '';
     $('#addPublished').checked = true;
     $('#addNote').textContent = state.token
       ? 'The cover is written to assets/art/custom and committed to GitHub with the library.'
@@ -766,6 +768,7 @@
     const rarity = $('#addRarity').value;
     const release = $('#addRelease').value || null;
     let fileUrl = $('#addFile').value.trim();
+    let gateUrl = ($('#addGate').value || '').trim();
     let sizeMb = parseFloat($('#addSize').value);
     const packFile = $('#addPackFile').files?.[0] || null;
     const published = $('#addPublished').checked;
@@ -784,9 +787,15 @@
     }
     if (fileUrl) {
       const checked = safeUrl(fileUrl);
-      if (!checked) { toast('Download link must start with https:// or assets/'); return; }
+      if (!checked) { toast('Real file link must start with https:// or assets/'); return; }
       fileUrl = checked;
     }
+    if (gateUrl) {
+      const checkedGate = safeUrl(gateUrl);
+      if (!checkedGate || !/^https:\/\//i.test(checkedGate)) { toast('Safelinku link must start with https://'); return; }
+      gateUrl = checkedGate;
+    }
+    // gate-only is allowed (Safelinku already forwards to the real file).
     if (packFile) {
       const ext = (packFile.name.split('.').pop() || '').toLowerCase();
       if (!PACK_EXT.has(ext)) {
@@ -846,14 +855,16 @@
         pub: published,
         size: Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : null,
         file: fileUrl || null,
+        gate: gateUrl || null,
         custom: true,
         addedAt: new Date().toISOString(),
       };
 
       state.library.skins.push(entry);
       state.cat.skins.unshift(entry);
-      if (fileUrl) state.library.links[id] = {
-        url: fileUrl,
+      if (fileUrl || gateUrl) state.library.links[id] = {
+        ...(fileUrl ? { url: fileUrl } : {}),
+        ...(gateUrl ? { gate: gateUrl } : {}),
         size: entry.size || 0,
       };
 
@@ -884,6 +895,7 @@
     const link = linkFor(skin);
     $('#linkSubject').textContent = `${skin.heroName} — ${skin.name}`;
     $('#linkUrl').value = link?.url || '';
+    $('#linkGate').value = link?.gate || '';
     $('#linkSize').value = link?.size ? (link.size / 1048576).toFixed(1) : '';
     openDialog($('#linkDialog'));
     $('#linkUrl')?.focus();
@@ -897,27 +909,52 @@
     const rawUrl = $('#linkUrl').value.trim();
     const url = safeUrl(rawUrl);
     if (rawUrl && !url) {
-      toast('Link must start with https:// or assets/');
+      toast('Real file link must start with https:// or assets/');
       return;
     }
+    const rawGate = $('#linkGate').value.trim();
+    const gate = safeUrl(rawGate);
+    if (rawGate && (!gate || !/^https:\/\//i.test(gate))) {
+      toast('Safelinku link must start with https://');
+      return;
+    }
+    // gate-only is allowed (Safelinku already forwards to the real file).
     const sizeMb = parseFloat($('#linkSize').value);
-    if (url) {
+    if (url || gate) {
       state.library.links[id] = {
-        url,
+        ...(url ? { url } : {}),
+        ...(gate ? { gate } : {}),
         size: Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : 0,
       };
       const skin = state.cat.skins.find((entry) => entry.id === id);
-      if (skin) skin.file = url;
+      if (skin) {
+        skin.file = url || null;
+        skin.gate = gate || null;
+      }
+      const lib = state.library.skins.find((entry) => entry.id === id);
+      if (lib) {
+        lib.file = url || null;
+        lib.gate = gate || null;
+        lib.size = Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : lib.size;
+      }
     } else {
       delete state.library.links[id];
       const skin = state.cat.skins.find((entry) => entry.id === id);
-      if (skin && skin.custom) skin.file = null;
+      if (skin && skin.custom) {
+        skin.file = null;
+        skin.gate = null;
+      }
+      const lib = state.library.skins.find((entry) => entry.id === id);
+      if (lib) {
+        lib.file = null;
+        lib.gate = null;
+      }
     }
     closeDialog($('#linkDialog'));
     updateStats();
     render();
     autoSave();
-    toast(url ? 'Download link saved' : 'Download link removed');
+    toast(url || gate ? 'Download links saved' : 'Download links removed');
   };
 
   /* ---------- Boot ---------- */
@@ -1188,7 +1225,7 @@
     updateStats();
     render();
     autoSave();
-    toast('Download link removed');
+    toast('Download links removed');
   });
 
   document.addEventListener('keydown', (event) => {
