@@ -518,6 +518,14 @@
 .admin-form__fields--single { margin-top: 16px; }
 
 .admin-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.admin-note-inline { font-size: 12px; color: var(--ink-3); margin-top: -4px; }
+.admin-divider { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+.admin-more { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0; }
+.admin-more > summary { cursor: pointer; padding: 10px 12px; font-size: 12px; font-weight: 700; color: var(--ink-2); list-style: none; }
+.admin-more > summary::-webkit-details-marker { display: none; }
+.admin-more > summary::before { content: '+'; display: inline-block; width: 16px; margin-right: 6px; color: var(--ink-3); font-weight: 700; }
+.admin-more[open] > summary::before { content: '?'; }
+.admin-more__body { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; }
 
 .admin-field > span {
   font-family: var(--font-accent);

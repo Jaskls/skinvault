@@ -73,12 +73,6 @@
     return typeof override === 'boolean' ? override : Boolean(skin.pub);
   };
   const isChanged = (skin) => effective(skin) !== Boolean(skin.pub);
-  const linkFor = (skin) => {
-    const link = state.library.links[skin.id];
-    if (link) return link;
-    if (skin.file) return { url: skin.file, size: skin.size || 0 };
-    return null;
-  };
   const libraryPayload = () => ({
     updatedAt: state.library.updatedAt || null,
     skins: state.library.skins,
@@ -256,6 +250,41 @@
     return '';
   };
 
+  const normalizeLink = (raw = {}) => {
+    const url = safeUrl(raw.url);
+    const gate = safeUrl(raw.gate);
+    const size = Number(raw.size) > 0 ? Math.round(Number(raw.size)) : 0;
+    const out = {};
+    if (url) out.url = url;
+    if (gate) out.gate = gate;
+    if (size) out.size = size;
+    return Object.keys(out).length ? out : null;
+  };
+
+  const normalizeSkinLinks = (raw = {}) => {
+    const zip = normalizeLink(raw.zip || (raw.url || raw.gate ? { url: raw.url, gate: raw.gate, size: raw.size } : {}));
+    const v3105 = normalizeLink(raw['3105'] || raw.v3105 || {});
+    const out = {};
+    if (zip) out.zip = zip;
+    if (v3105) out['3105'] = v3105;
+    return Object.keys(out).length ? out : null;
+  };
+
+  const skinLinkRecord = (id) => normalizeSkinLinks(state.library.links[id] || {});
+  const getLink = (id, kind) => (state.library.links[id] || {})[kind] || null;
+  const setLinkField = (id, kind, field, value) => {
+    const rec = normalizeSkinLinks(state.library.links[id] || {}) || {};
+    const entry = { ...(rec[kind] || {}) };
+    if (value) entry[field] = value; else delete entry[field];
+    const clean = normalizeLink(entry);
+    if (clean) rec[kind] = clean; else delete rec[kind];
+    const normalized = normalizeSkinLinks(rec);
+    if (normalized) state.library.links[id] = normalized;
+    else delete state.library.links[id];
+    return normalized;
+  };
+  const linkFor = (skin) => skinLinkRecord(skin.id);
+
   const setAuthUI = () => {
     const unlocked = Boolean(state.token);
     const button = $('#lockBtn');
@@ -264,8 +293,8 @@
     if (label) label.textContent = unlocked ? 'Lock' : 'Unlock';
     if (button) {
       button.title = unlocked
-        ? `Signed in as ${state.login || 'GitHub'} — click to lock`
-        : 'Unlock publishing with your GitHub admin key';
+        ? `Signed in as ${state.login || 'admin'} - click to lock`
+        : 'Unlock publishing';
     }
   };
 
@@ -284,7 +313,7 @@
     if (text) { try { body = JSON.parse(text); } catch (error) { body = null; } }
     const getMiss = (!options.method || options.method === 'GET') && res.status === 404;
     if (!res.ok && !getMiss) {
-      throw new Error((body && body.message) || `GitHub ${res.status}`);
+      throw new Error((body && body.message) || `Request failed (${res.status})`);
     }
     return { status: res.status, body };
   };
@@ -346,7 +375,7 @@
   const verifyKey = async (token) => {
     const user = await api('/user', {}, token);
     const login = (user.body && user.body.login) || '';
-    if (!login) throw new Error('GitHub did not recognise that key');
+    if (!login) throw new Error('That key was not recognized');
     const repo = await api(`/repos/${REPO}`, {}, token);
     if (repo.status === 404 || !repo.body) throw new Error(`That key cannot see ${REPO}`);
     if (repo.body.permissions && repo.body.permissions.push === false) {
@@ -369,7 +398,7 @@
 
   const ensureAuth = () => {
     if (state.token || state.folder) return true;
-    openAuth('Publishing is locked. Unlock with your GitHub admin key to continue.');
+    openAuth('Unlock first to save your Safelinku links.');
     return false;
   };
 
@@ -380,7 +409,7 @@
     const submit = $('#authSubmit');
     const token = (input?.value || '').trim();
     if (!/^(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,})$/.test(token)) {
-      if (note) { note.textContent = 'That does not look like a GitHub token (github_pat_… or ghp_…).'; note.className = 'admin-field is-error'; }
+      if (note) { note.textContent = 'That does not look like a valid admin key.'; note.className = 'admin-field is-error'; }
       return;
     }
     if (submit) { submit.disabled = true; submit.textContent = 'Checking…'; }
@@ -531,8 +560,14 @@
   const rowHTML = (skin) => {
     const published = effective(skin);
     const changed = isChanged(skin);
-    const link = linkFor(skin);
-    const packLabel = link ? (link.gate && link.url ? 'Safelinku + file' : link.gate ? 'Safelinku linked' : 'File linked') : 'No file yet';
+    const rec = linkFor(skin) || {};
+    const zip = rec.zip;
+    const v3105 = rec['3105'];
+    const parts = [];
+    if (zip) parts.push('ZIP' + (zip.gate ? ' ? Safelinku' : ''));
+    if (v3105) parts.push('3105' + (v3105.gate ? ' ? Safelinku' : ''));
+    const packLabel = parts.length ? parts.join(' + ') : 'No file yet';
+    const size = (zip && zip.size) || (v3105 && v3105.size) || 0;
     return `
     <div class="admin-row${published ? ' is-published' : ''}${changed ? ' is-changed' : ''}${skin.custom ? ' is-custom' : ''}" data-id="${esc(skin.id)}">
       <span class="admin-thumb" style="${palVars(skin.pal)}">
@@ -540,12 +575,12 @@
       </span>
       <div class="admin-row__name">
         <strong>${esc(skin.name)}</strong>
-        <span>${skin.custom ? '<em class="admin-tag">Custom</em> ' : ''}${esc(skin.heroName)} · ${esc(skin.rarity || 'Common')}${skin.release ? ` · ${esc(skin.release)}` : ''}</span>
+        <span>${skin.custom ? '<em class="admin-tag">Custom</em> ' : ''}${esc(skin.heroName)} ? ${esc(skin.rarity || 'Common')}${skin.release ? ` ? ${esc(skin.release)}` : ''}</span>
       </div>
-      <div class="admin-row__pack${link ? '' : ' is-missing'}">
+      <div class="admin-row__pack${parts.length ? '' : ' is-missing'}">
         <b>${packLabel}</b>
-        <span>${link ? [link.gate ? 'Safelinku' : '', link.url ? 'file' : '', sizeLabel(link.size)].filter(Boolean).join(' · ') || 'link ready' : 'add a download link'}</span>
-        <button class="admin-link-btn" type="button" data-link-edit="${esc(skin.id)}"><svg class="ic"><use href="#icon-link"/></svg>${link ? 'Edit links' : 'Attach links'}</button>
+        <span>${parts.length ? (size ? sizeLabel(size) : 'linked') : 'add ZIP / 3105 link'}</span>
+        <button class="admin-link-btn" type="button" data-link-edit="${esc(skin.id)}"><svg class="ic"><use href="#icon-link"/></svg>${parts.length ? 'Edit links' : 'Attach links'}</button>
       </div>
       <div class="admin-row__state${published ? ' is-on' : ''}">${published ? 'Live' : 'Hidden'}${changed ? ' *' : ''}</div>
       <div class="admin-row__actions">
@@ -556,7 +591,7 @@
         ${skin.custom ? `<button class="icon-btn icon-btn--sm" type="button" data-remove="${esc(skin.id)}" title="Remove this custom skin" aria-label="Remove ${esc(skin.name)}"><svg class="ic"><use href="#icon-trash"/></svg></button>` : ''}
       </div>
     </div>`;
-  };
+  }
 
   /* ---------- Stats ---------- */
   const updateStats = () => {
@@ -662,7 +697,7 @@
     updateStats();
     if (!silent) {
       toast(availDirty || customDirty
-        ? 'Published to GitHub — Pages refreshes in about a minute'
+        ? 'Published - your site will refresh in about a minute'
         : 'Everything was already up to date');
     }
   };
@@ -738,14 +773,13 @@
     if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
     $('#addCoverEmpty')?.removeAttribute('hidden');
     $('#addCoverUrl').value = '';
-    const gate = $('#addGate');
-    if (gate) gate.value = '';
+    ['#addZipUrl','#addZipGate','#addZipSize','#add3105Url','#add3105Gate','#add3105Size'].forEach((id) => { const el = $(id); if (el) el.value = ''; });
     $('#addPublished').checked = true;
     $('#addNote').textContent = state.token
-      ? 'The cover is written to assets/art/custom and committed to GitHub with the library.'
+      ? 'Ready to publish.'
       : state.folder
-        ? 'The cover is saved to assets/art/custom and the library updates automatically.'
-        : 'Publishing is locked. Unlock with your GitHub admin key to save skins.';
+        ? 'Saves to your connected project folder.'
+        : 'Unlock first to publish.';
     const hero = $('#addHero');
     if (hero && !hero.value) hero.value = state.cat?.heroes[0]?.id || '';
   };
@@ -767,9 +801,12 @@
     const name = $('#addName').value.trim();
     const rarity = $('#addRarity').value;
     const release = $('#addRelease').value || null;
-    let fileUrl = $('#addFile').value.trim();
-    let gateUrl = ($('#addGate').value || '').trim();
-    let sizeMb = parseFloat($('#addSize').value);
+    let zipUrl = ($('#addZipUrl')?.value || '').trim();
+    let zipGate = ($('#addZipGate')?.value || '').trim();
+    let zipSizeMb = parseFloat($('#addZipSize')?.value);
+    let v3105Url = ($('#add3105Url')?.value || '').trim();
+    let v3105Gate = ($('#add3105Gate')?.value || '').trim();
+    let v3105SizeMb = parseFloat($('#add3105Size')?.value);
     const packFile = $('#addPackFile').files?.[0] || null;
     const published = $('#addPublished').checked;
 
@@ -781,21 +818,25 @@
         return;
       }
       if (state.cover.file.size > MAX_COVER) {
-        toast('Cover is too large — keep it under 15 MB');
+        toast('Cover is too large - keep it under 15 MB');
         return;
       }
     }
-    if (fileUrl) {
-      const checked = safeUrl(fileUrl);
-      if (!checked) { toast('Real file link must start with https:// or assets/'); return; }
-      fileUrl = checked;
-    }
-    if (gateUrl) {
-      const checkedGate = safeUrl(gateUrl);
-      if (!checkedGate || !/^https:\/\//i.test(checkedGate)) { toast('Safelinku link must start with https://'); return; }
-      gateUrl = checkedGate;
-    }
-    // gate-only is allowed (Safelinku already forwards to the real file).
+
+    const readLink = (url, gate, label) => {
+      const cleanUrl = url ? safeUrl(url) : '';
+      if (url && !cleanUrl) { toast(`${label} direct link must start with https://`); return null; }
+      const cleanGate = gate ? safeUrl(gate) : '';
+      if (gate && (!cleanGate || !/^https:\/\//i.test(cleanGate))) { toast(`${label} Safelinku link must start with https://`); return null; }
+      return { url: cleanUrl, gate: cleanGate };
+    };
+    const zip = readLink(zipUrl, zipGate, 'ZIP');
+    if (!zip) return;
+    const v3105 = readLink(v3105Url, v3105Gate, '3105');
+    if (!v3105) return;
+    zipUrl = zip.url; zipGate = zip.gate;
+    v3105Url = v3105.url; v3105Gate = v3105.gate;
+
     if (packFile) {
       const ext = (packFile.name.split('.').pop() || '').toLowerCase();
       if (!PACK_EXT.has(ext)) {
@@ -803,9 +844,14 @@
         return;
       }
       if (packFile.size > MAX_PACK) {
-        toast('Pack is over 40 MB — host it elsewhere and paste the link instead');
+        toast('Pack is over 40 MB - host it elsewhere and paste the link instead');
         return;
       }
+    }
+
+    if (!zipUrl && !zipGate && !v3105Url && !v3105Gate && !packFile) {
+      toast('Paste a Safelinku link for ZIP or 3105 (or both)');
+      return;
     }
 
     let id = `custom-${hero.id}-${slugify(name)}`;
@@ -821,19 +867,20 @@
       if (packFile) {
         const ext = (packFile.name.split('.').pop() || 'zip').toLowerCase();
         if (state.token) {
-          await ghPut(`assets/packs/${id}.${ext}`, packFile, `feat: add ${hero.name} — ${name} pack`);
-          fileUrl = `assets/packs/${id}.${ext}`;
-          sizeMb = packFile.size / 1048576;
+          await ghPut(`assets/packs/${id}.${ext}`, packFile, `feat: add ${hero.name} - ${name} pack`);
+          zipUrl = zipUrl || `assets/packs/${id}.${ext}`;
+          if (!Number.isFinite(zipSizeMb) || zipSizeMb <= 0) zipSizeMb = packFile.size / 1048576;
         } else if (state.folder) {
-          fileUrl = await writePack(packFile, id) || fileUrl;
-          if (!Number.isFinite(sizeMb) || sizeMb <= 0) sizeMb = packFile.size / 1048576;
+          const saved = await writePack(packFile, id);
+          zipUrl = zipUrl || saved || zipUrl;
+          if (!Number.isFinite(zipSizeMb) || zipSizeMb <= 0) zipSizeMb = packFile.size / 1048576;
         }
       }
 
       let img = hero.img || null;
       if (coverBlob && state.token) {
         img = `assets/art/custom/${id}.webp`;
-        await ghPut(img, coverBlob, `feat: add ${hero.name} — ${name} cover`);
+        await ghPut(img, coverBlob, `feat: add ${hero.name} - ${name} cover`);
       } else if (coverBlob && state.folder) {
         img = await writeImage(new File([coverBlob], `${id}.webp`, { type: 'image/webp' }), id);
       } else if (state.cover.dataUrl) {
@@ -841,6 +888,12 @@
       } else if (state.cover.url) {
         img = state.cover.url;
       }
+
+      const links = normalizeSkinLinks({
+        zip: { url: zipUrl, gate: zipGate, size: Number.isFinite(zipSizeMb) && zipSizeMb > 0 ? Math.round(zipSizeMb * 1048576) : 0 },
+        '3105': { url: v3105Url, gate: v3105Gate, size: Number.isFinite(v3105SizeMb) && v3105SizeMb > 0 ? Math.round(v3105SizeMb * 1048576) : 0 },
+      });
+      const primarySize = (links?.zip?.size || links?.['3105']?.size || null);
 
       const entry = {
         id,
@@ -853,20 +906,17 @@
         img,
         pal: state.coverPal || hero.pal,
         pub: published,
-        size: Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : null,
-        file: fileUrl || null,
-        gate: gateUrl || null,
+        size: primarySize,
+        file: links?.zip?.url || links?.['3105']?.url || null,
+        links: links || null,
         custom: true,
         addedAt: new Date().toISOString(),
       };
 
       state.library.skins.push(entry);
       state.cat.skins.unshift(entry);
-      if (fileUrl || gateUrl) state.library.links[id] = {
-        ...(fileUrl ? { url: fileUrl } : {}),
-        ...(gateUrl ? { gate: gateUrl } : {}),
-        size: entry.size || 0,
-      };
+      if (links) state.library.links[id] = links;
+      else delete state.library.links[id];
 
       updateStats();
       render();
@@ -875,10 +925,10 @@
       closeDialog($('#addDialog'));
       resetAddForm();
       toast(state.token
-        ? (saved ? `${name} published to GitHub` : `${name} added — publishing failed, try Save library`)
+        ? (saved ? `${name} published` : `${name} added - publish failed, try Save`)
         : state.folder
           ? `${name} added and saved to the project folder`
-          : `${name} added — unlock to publish`);
+          : `${name} added - unlock to publish`);
     } catch (error) {
       toast(`Could not add the skin: ${error.message}`);
     } finally {
@@ -892,13 +942,18 @@
     if (!skin) return;
     if (!ensureAuth()) return;
     state.linkTarget = id;
-    const link = linkFor(skin);
-    $('#linkSubject').textContent = `${skin.heroName} — ${skin.name}`;
-    $('#linkUrl').value = link?.url || '';
-    $('#linkGate').value = link?.gate || '';
-    $('#linkSize').value = link?.size ? (link.size / 1048576).toFixed(1) : '';
+    const rec = linkFor(skin) || {};
+    const zip = rec.zip || {};
+    const v3105 = rec['3105'] || {};
+    $('#linkSubject').textContent = `${skin.heroName} - ${skin.name}`;
+    $('#linkZipUrl').value = zip.url || '';
+    $('#linkZipGate').value = zip.gate || '';
+    $('#linkZipSize').value = zip.size ? (zip.size / 1048576).toFixed(1) : '';
+    $('#link3105Url').value = v3105.url || '';
+    $('#link3105Gate').value = v3105.gate || '';
+    $('#link3105Size').value = v3105.size ? (v3105.size / 1048576).toFixed(1) : '';
     openDialog($('#linkDialog'));
-    $('#linkUrl')?.focus();
+    $('#linkZipGate')?.focus();
   };
 
   const saveLink = (event) => {
@@ -906,55 +961,54 @@
     const id = state.linkTarget;
     if (!id) return;
     if (!ensureAuth()) return;
-    const rawUrl = $('#linkUrl').value.trim();
-    const url = safeUrl(rawUrl);
-    if (rawUrl && !url) {
-      toast('Real file link must start with https:// or assets/');
-      return;
-    }
-    const rawGate = $('#linkGate').value.trim();
-    const gate = safeUrl(rawGate);
-    if (rawGate && (!gate || !/^https:\/\//i.test(gate))) {
-      toast('Safelinku link must start with https://');
-      return;
-    }
-    // gate-only is allowed (Safelinku already forwards to the real file).
-    const sizeMb = parseFloat($('#linkSize').value);
-    if (url || gate) {
-      state.library.links[id] = {
-        ...(url ? { url } : {}),
-        ...(gate ? { gate } : {}),
+
+    const read = (prefix, label) => {
+      const rawUrl = ($(`#${prefix}Url`).value || '').trim();
+      const rawGate = ($(`#${prefix}Gate`).value || '').trim();
+      const sizeMb = parseFloat($(`#${prefix}Size`).value);
+      const url = safeUrl(rawUrl);
+      if (rawUrl && !url) { toast(`${label} direct link must start with https:// or assets/`); return null; }
+      const gate = safeUrl(rawGate);
+      if (rawGate && (!gate || !/^https:\/\//i.test(gate))) { toast(`${label} Safelinku link must start with https://`); return null; }
+      return {
+        url: url || '',
+        gate: gate || '',
         size: Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : 0,
       };
-      const skin = state.cat.skins.find((entry) => entry.id === id);
-      if (skin) {
-        skin.file = url || null;
-        skin.gate = gate || null;
-      }
-      const lib = state.library.skins.find((entry) => entry.id === id);
-      if (lib) {
-        lib.file = url || null;
-        lib.gate = gate || null;
-        lib.size = Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : lib.size;
-      }
-    } else {
-      delete state.library.links[id];
-      const skin = state.cat.skins.find((entry) => entry.id === id);
-      if (skin && skin.custom) {
-        skin.file = null;
-        skin.gate = null;
-      }
-      const lib = state.library.skins.find((entry) => entry.id === id);
-      if (lib) {
-        lib.file = null;
-        lib.gate = null;
-      }
+    };
+
+    const zip = read('linkZip', 'ZIP');
+    if (!zip) return;
+    const v3105 = read('link3105', '3105');
+    if (!v3105) return;
+
+    const links = normalizeSkinLinks({ zip, '3105': v3105 });
+    if (links) state.library.links[id] = links;
+    else delete state.library.links[id];
+
+    const skin = state.cat.skins.find((entry) => entry.id === id);
+    const lib = state.library.skins.find((entry) => entry.id === id);
+    const primaryUrl = links?.zip?.url || links?.['3105']?.url || null;
+    const primaryGate = links?.zip?.gate || links?.['3105']?.gate || null;
+    const primarySize = links?.zip?.size || links?.['3105']?.size || null;
+    if (skin) {
+      skin.file = primaryUrl;
+      skin.gate = primaryGate;
+      skin.size = primarySize || skin.size || null;
+      skin.links = links || null;
     }
+    if (lib) {
+      lib.file = primaryUrl;
+      lib.gate = primaryGate;
+      lib.size = primarySize || lib.size || null;
+      lib.links = links || null;
+    }
+
     closeDialog($('#linkDialog'));
     updateStats();
     render();
     autoSave();
-    toast(url || gate ? 'Download links saved' : 'Download links removed');
+    toast(links ? 'Download links saved' : 'Download links removed');
   };
 
   /* ---------- Boot ---------- */
@@ -986,6 +1040,7 @@
         const hero = catalog.heroes.find((entry) => entry.id === raw.hero) || catalog.heroes.find((entry) => entry.name === raw.heroName);
         if (!hero) return;
         if (catalog.skins.some((skin) => skin.id === raw.id)) return;
+        const links = normalizeSkinLinks(raw.links || (state.library.links[raw.id]) || { url: raw.file, gate: raw.gate, size: raw.size });
         catalog.skins.unshift({
           id: raw.id,
           hero: hero.id,
@@ -998,10 +1053,14 @@
           img: raw.img || hero.img || null,
           pal: raw.pal || hero.pal,
           pub: raw.pub !== false,
-          size: raw.size || null,
-          file: raw.file || null,
+          size: raw.size || links?.zip?.size || links?.['3105']?.size || null,
+          file: raw.file || links?.zip?.url || links?.['3105']?.url || null,
+          gate: raw.gate || links?.zip?.gate || links?.['3105']?.gate || null,
+          links: links || null,
           custom: true,
+          addedAt: raw.addedAt || null,
         });
+        if (links) state.library.links[raw.id] = links;
       });
 
       const options = [...catalog.heroes]
@@ -1086,9 +1145,10 @@
       if (!window.confirm(`Remove the custom skin “${skin.name}”? Its cover and pack are removed from the repository too.`)) return;
       if (state.token) {
         const cover = /^assets\/art\/custom\//.test(skin.img || '') ? skin.img : '';
-        const pack = /^assets\/packs\//.test(linkFor(skin)?.url || '') ? linkFor(skin).url : '';
+        const rec = linkFor(skin) || {};
+        const packCandidates = [rec.zip?.url, rec['3105']?.url, skin.file].filter((u) => /^assets\/packs\//.test(u || ''));
+        [...new Set(packCandidates)].forEach((pack) => ghDelete(pack, `chore: remove ${skin.name} pack`).catch(() => {}));
         if (cover) ghDelete(cover, `chore: remove ${skin.name} cover`).catch(() => {});
-        if (pack) ghDelete(pack, `chore: remove ${skin.name} pack`).catch(() => {});
       }
       state.library.skins = state.library.skins.filter((entry) => entry.id !== id);
       delete state.library.links[id];
@@ -1220,7 +1280,14 @@
     if (!ensureAuth()) return;
     delete state.library.links[state.linkTarget];
     const skin = state.cat.skins.find((entry) => entry.id === state.linkTarget);
-    if (skin && skin.custom) skin.file = null;
+    const lib = state.library.skins.find((entry) => entry.id === state.linkTarget);
+    [skin, lib].forEach((entry) => {
+      if (!entry) return;
+      entry.file = null;
+      entry.gate = null;
+      entry.links = null;
+      entry.size = entry.size || null;
+    });
     closeDialog($('#linkDialog'));
     updateStats();
     render();

@@ -52,7 +52,7 @@
       <div class="admin-top__actions">
         <span class="admin-state" id="adminState"><i></i><span>Loading catalog…</span></span>
         <a class="btn btn--outline btn--sm admin-site-link" href="index.html">Open site <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>
-        <button class="btn btn--outline btn--sm" type="button" id="lockBtn" title="Unlock publishing with your GitHub admin key">
+        <button class="btn btn--outline btn--sm" type="button" id="lockBtn" title="Unlock publishing">
           <svg class="ic"><use href="#icon-lock"/></svg><span id="lockLabel">Unlock</span>
         </button>
         <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
@@ -134,11 +134,11 @@
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
       </header>
       <div class="admin-form__fields admin-form__fields--single">
-        <p class="admin-dialog__subject">Only a GitHub key with write access to <code>Jaskls/skinvault</code> can publish. There is no password in the site code, so there is nothing for visitors to steal or bypass.</p>
+        <p class="admin-dialog__subject">Only the owner key can publish changes. No password is stored in the site code.</p>
         <label class="admin-field">
-          <span>GitHub admin key</span>
-          <input class="admin-input" id="authToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="github_pat_…">
-          <small>Create a fine-grained token for this repository with <strong>Contents: Read and write</strong>. It is held in this tab only — closing the tab locks the manager.</small>
+          <span>Admin key</span>
+          <input class="admin-input" id="authToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste your admin key">
+          <small>Used only for this tab. Closing the tab locks the manager.</small>
         </label>
         <label class="admin-check">
           <input id="authShow" type="checkbox">
@@ -213,36 +213,55 @@
               <input class="admin-input" id="addRelease" type="month">
             </label>
           </div>
+          <p class="admin-note-inline">Paste your 2 Safelinku links (one for ZIP, one for 3105). Visitors will choose which file to download, then go to that Safelinku.</p>
           <label class="admin-field">
-            <span>Real file link (MediaFire / direct)</span>
-            <input class="admin-input" id="addFile" type="text" placeholder="https://www.mediafire.com/file/...">
-            <small>The actual skin file. This is where Safelinku should send users after.</small>
+            <span>ZIP Safelinku link</span>
+            <input class="admin-input" id="addZipGate" type="url" placeholder="https://safelinku.com/..." inputmode="url">
+            <small>For visitors who choose <b>Download ZIP file</b>.</small>
           </label>
           <label class="admin-field">
-            <span>Safelinku link (opens first)</span>
-            <input class="admin-input" id="addGate" type="text" placeholder="https://safelinku.com/...">
-            <small>Recommended. The Download/Get button opens this first so you earn, then Safelinku forwards to the real file above.</small>
+            <span>3105 Safelinku link</span>
+            <input class="admin-input" id="add3105Gate" type="url" placeholder="https://safelinku.com/..." inputmode="url">
+            <small>For visitors who choose <b>Download 3105 file</b>.</small>
           </label>
-          <label class="admin-field">
-            <span>Or upload the pack file</span>
-            <input class="admin-input admin-input--file" id="addPackFile" type="file" accept=".zip,.7z,.rar,.apk,.bin,.skin,.pak">
-            <small>Saved to <code>assets/packs</code> - keep it under 100 MB for GitHub Pages.</small>
+          <details class="admin-more">
+            <summary>More options (direct link / size / upload)</summary>
+            <div class="admin-more__body">
+              <div class="admin-field-row">
+                <label class="admin-field">
+                  <span>ZIP direct file link (optional)</span>
+                  <input class="admin-input" id="addZipUrl" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+                </label>
+                <label class="admin-field">
+                  <span>3105 direct file link (optional)</span>
+                  <input class="admin-input" id="add3105Url" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+                </label>
+              </div>
+              <label class="admin-field">
+                <span>Or upload ZIP pack file</span>
+                <input class="admin-input admin-input--file" id="addPackFile" type="file" accept=".zip,.7z,.rar,.apk,.bin,.skin,.pak">
+              </label>
+              <div class="admin-field-row">
+                <label class="admin-field">
+                  <span>ZIP size (MB, optional)</span>
+                  <input class="admin-input" id="addZipSize" type="number" min="0" step="0.1" placeholder="48.2">
+                </label>
+                <label class="admin-field">
+                  <span>3105 size (MB, optional)</span>
+                  <input class="admin-input" id="add3105Size" type="number" min="0" step="0.1" placeholder="48.2">
+                </label>
+              </div>
+            </div>
+          </details>
+          <label class="admin-check">
+            <input id="addPublished" type="checkbox" checked>
+            <span>Publish immediately</span>
           </label>
-          <div class="admin-field-row">
-            <label class="admin-field">
-              <span>File size (MB, optional)</span>
-              <input class="admin-input" id="addSize" type="number" min="0" step="0.1" placeholder="48.2">
-            </label>
-            <label class="admin-check">
-              <input id="addPublished" type="checkbox" checked>
-              <span>Publish immediately</span>
-            </label>
-          </div>
         </div>
       </div>
 
       <footer class="admin-dialog__foot">
-        <p class="admin-dialog__note" id="addNote">The cover is saved to <code>assets/art/custom</code> when a folder is connected.</p>
+        <p class="admin-dialog__note" id="addNote">Paste Safelinku links, then click Add skin.</p>
         <div>
           <button class="btn btn--outline" type="button" data-close-dialog>Cancel</button>
           <button class="btn btn--gold" type="submit" id="addSubmit"><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
@@ -256,33 +275,52 @@
     <form method="dialog" class="admin-form" id="linkForm">
       <header class="admin-dialog__head">
         <div>
-          <p class="eyebrow">Download link</p>
-          <h2 id="linkTitle">Attach a file</h2>
+          <p class="eyebrow">Download links</p>
+          <h2 id="linkTitle">Download links</h2>
         </div>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
       </header>
       <div class="admin-form__fields admin-form__fields--single">
         <p class="admin-dialog__subject" id="linkSubject"></p>
         <label class="admin-field">
-          <span>Real file link (MediaFire / direct)</span>
-          <input class="admin-input" id="linkUrl" type="text" placeholder="https://www.mediafire.com/file/...">
-          <small>The actual download file (MediaFire or direct).</small>
+          <span>ZIP Safelinku link</span>
+          <input class="admin-input" id="linkZipGate" type="url" placeholder="https://safelinku.com/..." inputmode="url">
+          <small>Visitors who pick "Download ZIP file" will be sent here.</small>
         </label>
         <label class="admin-field">
-          <span>Safelinku link (opens first)</span>
-          <input class="admin-input" id="linkGate" type="text" placeholder="https://safelinku.com/...">
-          <small>Recommended. Download opens this first so you earn, then Safelinku forwards to the real file.</small>
+          <span>3105 Safelinku link</span>
+          <input class="admin-input" id="link3105Gate" type="url" placeholder="https://safelinku.com/..." inputmode="url">
+          <small>Visitors who pick "Download 3105 file" will be sent here.</small>
         </label>
-        <label class="admin-field">
-          <span>File size (MB, optional)</span>
-          <input class="admin-input" id="linkSize" type="number" min="0" step="0.1">
-        </label>
+        <details class="admin-more">
+          <summary>More options (direct link / size)</summary>
+          <div class="admin-more__body">
+            <label class="admin-field">
+              <span>ZIP direct file link (optional)</span>
+              <input class="admin-input" id="linkZipUrl" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+            </label>
+            <label class="admin-field">
+              <span>3105 direct file link (optional)</span>
+              <input class="admin-input" id="link3105Url" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+            </label>
+            <div class="admin-field-row">
+              <label class="admin-field">
+                <span>ZIP size (MB, optional)</span>
+                <input class="admin-input" id="linkZipSize" type="number" min="0" step="0.1">
+              </label>
+              <label class="admin-field">
+                <span>3105 size (MB, optional)</span>
+                <input class="admin-input" id="link3105Size" type="number" min="0" step="0.1">
+              </label>
+            </div>
+          </div>
+        </details>
       </div>
       <footer class="admin-dialog__foot">
-        <button class="btn btn--outline" type="button" id="linkRemove">Remove link</button>
+        <button class="btn btn--outline" type="button" id="linkRemove">Remove links</button>
         <div>
           <button class="btn btn--outline" type="button" data-close-dialog>Cancel</button>
-          <button class="btn btn--gold" type="submit">Save link</button>
+          <button class="btn btn--gold" type="submit">Save links</button>
         </div>
       </footer>
     </form>

@@ -1345,6 +1345,7 @@ html[data-theme="dark"] .link-more { color: var(--teal-300); }
   bottom: 10px;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
   opacity: 0;
@@ -1352,6 +1353,8 @@ html[data-theme="dark"] .link-more { color: var(--teal-300); }
   transform: translateY(8px);
   transition: opacity .28s var(--ease), transform .28s var(--ease);
 }
+.skin-card__hover .btn--gold { flex: 1 1 120px; }
+.skin-card__hover .btn--glass { flex: 1 1 100%; }
 
 @media (hover: hover) {
   .skin-card:hover .skin-card__hover,
@@ -1405,12 +1408,19 @@ html[data-theme="dark"] .skin-card__hero { color: var(--teal-300); }
 .skin-card__meta > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .skin-card__meta .ic { width: 14px; height: 14px; opacity: .75; }
 
+.skin-card__gets {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .skin-card__get {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 30px;
-  margin-left: auto;
   padding: 0 11px;
   border: 1px solid var(--line-strong);
   border-radius: 9px;

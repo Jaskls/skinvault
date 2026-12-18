@@ -89,6 +89,7 @@
       if (!raw || !raw.id || known.has(raw.id)) return;
       const hero = heroById(raw.hero) || cat.heroes.find((h) => h.name === raw.heroName);
       if (!hero) return;
+      const links = raw.links || (custom?.links?.[raw.id]) || null;
       cat.skins.push({
         id: String(raw.id),
         hero: hero.id,
@@ -104,6 +105,7 @@
         size: raw.size || null,
         file: raw.file || null,
         gate: raw.gate || null,
+        links: links || null,
         custom: true,
       });
       known.add(raw.id);
@@ -269,51 +271,79 @@
     if (!url) return '';
     return /^https:\/\/[^\s]+$/i.test(url) || /^assets\/[a-z0-9][a-z0-9/_.-]*$/i.test(url) ? url : '';
   };
+  const pickHref = (entry) => {
+    if (!entry || typeof entry !== 'object') return '';
+    return safeLink(entry.gate) || safeLink(entry.url);
+  };
+  const normalizeEntry = (raw) => {
+    if (!raw || typeof raw !== 'object') return null;
+    const url = safeLink(raw.url);
+    const gate = safeLink(raw.gate);
+    const size = Number(raw.size) > 0 ? Math.round(Number(raw.size)) : 0;
+    if (!url && !gate) return null;
+    return { url, gate, size };
+  };
+  const skinLinks = (skin) => {
+    const raw = state.links[skin.id] || (skin.links && typeof skin.links === 'object' ? skin.links : {}) || {};
+    const zip = normalizeEntry(raw.zip);
+    const v3105 = normalizeEntry(raw['3105'] || raw.v3105);
+    const legacy = (!zip && !v3105) ? normalizeEntry({
+      url: raw.url || skin.file,
+      gate: raw.gate || skin.gate,
+      size: raw.size || skin.size,
+    }) : null;
+    return { zip, v3105, legacy };
+  };
   const fileFor = (skin) => {
-    const link = state.links[skin.id] || {};
-    // Users click the gate (Safelinku) first when present; it should redirect to the real file.
-    return safeLink(link.gate) || safeLink(link.url) || safeLink(skin.gate) || safeLink(skin.file);
+    const l = skinLinks(skin);
+    return pickHref(l.zip) || pickHref(l.v3105) || pickHref(l.legacy);
   };
   const sizeFor = (skin) => {
-    const link = state.links[skin.id];
-    return (link && link.size) || skin.size;
+    const l = skinLinks(skin);
+    return (l.zip && l.zip.size) || (l.v3105 && l.v3105.size) || (l.legacy && l.legacy.size) || skin.size || 0;
+  };
+  const downloadOptions = (skin) => {
+    const l = skinLinks(skin);
+    const out = [];
+    if (l.zip) out.push({ key: 'zip', label: 'ZIP file', href: pickHref(l.zip), size: l.zip.size });
+    if (l.v3105) out.push({ key: '3105', label: '3105 file', href: pickHref(l.v3105), size: l.v3105.size });
+    if (!out.length && l.legacy) out.push({ key: 'file', label: 'file', href: pickHref(l.legacy), size: l.legacy.size });
+    return out.filter((o) => o.href);
   };
 
   const skinCard = (skin) => {
     const available = isAvailable(skin);
     const rarity = skin.rarity || 'Skin';
     const tier = skin.tier ? `tier-badge--${esc(skin.tier)}` : '';
-    const fileUrl = fileFor(skin);
-    const previewBtn = `<button class="btn btn--sm btn--glass" type="button" data-preview="${esc(`${skin.heroName} — ${skin.name}`)}"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>`;
-    const downloadBtn = available
-      ? (fileUrl
-        ? `<a class="btn btn--sm btn--gold" href="${esc(fileUrl)}" target="_blank" rel="noopener">Download <svg class="ic"><use href="#icon-download"/></svg></a>`
-        : `<button class="btn btn--sm btn--gold" type="button" data-download="${esc(`${skin.heroName} — ${skin.name}`)}">Download <svg class="ic"><use href="#icon-download"/></svg></button>`)
-      : '';
-    const getBtn = available
-      ? (fileUrl
-        ? `<a class="skin-card__get" href="${esc(fileUrl)}" target="_blank" rel="noopener">Get <svg class="ic"><use href="#icon-download"/></svg></a>`
-        : `<button class="skin-card__get" type="button" data-download="${esc(`${skin.heroName} — ${skin.name}`)}">Get <svg class="ic"><use href="#icon-download"/></svg></button>`)
-      : `<span class="skin-card__get is-locked" title="This skin has not been published by the admin yet"><svg class="ic"><use href="#icon-lock"/></svg>Not available</span>`;
+    const options = available ? downloadOptions(skin) : [];
+    const previewBtn = `<button class="btn btn--sm btn--glass" type="button" data-preview="${esc(`${skin.heroName} - ${skin.name}`)}"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>`;
+    const downloadBtns = options.length
+      ? options.map((opt) => `<a class="btn btn--sm btn--gold" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">Download ${esc(opt.label)} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
+      : (available ? `<button class="btn btn--sm btn--gold" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Download <svg class="ic"><use href="#icon-download"/></svg></button>` : '');
+    const getBtns = options.length
+      ? options.map((opt) => `<a class="skin-card__get" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">${esc(opt.key === 'zip' ? 'ZIP file' : opt.key === '3105' ? '3105 file' : 'Get')} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
+      : (available
+        ? `<button class="skin-card__get" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Get <svg class="ic"><use href="#icon-download"/></svg></button>`
+        : `<span class="skin-card__get is-locked" title="This skin has not been published by the admin yet"><svg class="ic"><use href="#icon-lock"/></svg>Not available</span>`);
 
     return `
     <article class="skin-card reveal${available ? '' : ' is-unpublished'}" data-tier="${esc(skin.tier || '')}" data-name="${esc(skin.name)}" data-hero="${esc(skin.heroName)}" data-role="${esc(skin.role || '')}" data-id="${esc(skin.id)}" tabindex="-1">
       <div class="skin-card__art" style="${palVars(skin.pal)}">
-        ${skin.img ? `<img class="card-art" src="${esc(skin.img)}" alt="${esc(`${skin.heroName} — ${skin.name} skin splash`)}" width="480" height="780" loading="lazy" decoding="async">` : ''}
+        ${skin.img ? `<img class="card-art" src="${esc(skin.img)}" alt="${esc(`${skin.heroName} - ${skin.name} skin splash`)}" width="480" height="780" loading="lazy" decoding="async">` : ''}
         <span class="card-shine" aria-hidden="true"></span>
         <span class="tier-badge ${tier}">${esc(rarity)}</span>
         ${isNew(skin.release) ? '<span class="badge-new">New</span>' : ''}
         ${heartButton(`skin-${skin.id}`, `${skin.heroName} ${skin.name}`)}
         ${available ? '' : '<span class="lock-flag"><svg class="ic"><use href="#icon-lock"/></svg>Locked</span>'}
-        <div class="skin-card__hover">${downloadBtn}${previewBtn}</div>
+        <div class="skin-card__hover">${downloadBtns}${previewBtn}</div>
       </div>
       <div class="skin-card__body">
         <p class="skin-card__hero">${esc(skin.heroName)} <span>${esc(roleLabel(skin.role))}</span></p>
         <h3>${esc(skin.name)}</h3>
         <div class="skin-card__meta">
-          <span><svg class="ic"><use href="#icon-download"/></svg>${fileUrl && !sizeFor(skin) ? 'Linked file' : sizeLabel(sizeFor(skin))}</span>
+          <span><svg class="ic"><use href="#icon-download"/></svg>${options.length ? (options.length > 1 ? 'ZIP + 3105' : options[0].label) : (sizeFor(skin) ? sizeLabel(sizeFor(skin)) : 'No file')}</span>
           <span><svg class="ic"><use href="#icon-clock"/></svg>${dateFmt(skin.release)}</span>
-          ${getBtn}
+          <span class="skin-card__gets">${getBtns}</span>
         </div>
       </div>
     </article>`;
@@ -467,7 +497,7 @@
     const rest = words.join(' ');
     const tag = index === 0 ? 'h1' : 'h2';
     const rarity = skin.rarity || 'Skin';
-    const fileUrl = fileFor(skin);
+    const options = available ? downloadOptions(skin) : [];
     const size = sizeLabel(sizeFor(skin));
 
     return `
@@ -483,8 +513,8 @@
         <p class="hero-slide__desc">${esc(skin.heroName)} · <strong>${esc(skin.name)}</strong></p>
         <div class="hero-slide__actions">
           ${available
-            ? (fileUrl
-              ? `<a class="btn btn--gold" href="${esc(fileUrl)}" target="_blank" rel="noopener">Download skin <svg class="ic"><use href="#icon-download"/></svg></a>`
+            ? (options.length
+              ? options.map((opt) => `<a class="btn btn--gold" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">Download ${esc(opt.label)} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
               : `<button class="btn btn--gold" type="button" data-download="${esc(`${skin.heroName} — ${skin.name}`)}">Download skin <svg class="ic"><use href="#icon-download"/></svg></button>`)
             : '<button class="btn btn--gold" type="button" disabled aria-disabled="true">Not available <svg class="ic"><use href="#icon-lock"/></svg></button>'}
           <button class="btn btn--glass" type="button" data-hero-open="${esc(skin.hero)}"><svg class="ic"><use href="#icon-gem"/></svg>View hero</button>
