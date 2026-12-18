@@ -25,7 +25,6 @@
     tier: 'all',
     hero: null,
     favOnly: false,
-    readyOnly: false,
     limit: PAGE_SIZE,
     index: [],
   };
@@ -57,11 +56,6 @@
     return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   };
 
-  const sizeLabel = (bytes) => {
-    if (!bytes) return 'No pack';
-    const mb = bytes / (1024 * 1024);
-    return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`;
-  };
 
   const isNew = (release) => {
     const stamp = Date.parse(state.cat?.generatedAt || '');
@@ -71,11 +65,7 @@
     return days >= 0 && days <= 180;
   };
 
-  const isAvailable = (skin) => {
-    const override = state.overrides[skin.id];
-    if (typeof override === 'boolean') return override;
-    return Boolean(skin.pub);
-  };
+
 
   const heroById = (id) => state.cat?.heroes.find((hero) => hero.id === id);
 
@@ -101,7 +91,7 @@
         release: raw.release || null,
         img: raw.img || hero.img || null,
         pal: raw.pal || hero.pal,
-        pub: raw.pub !== false,
+        pub: raw.pub === true,
         size: raw.size || null,
         file: raw.file || null,
         gate: raw.gate || null,
@@ -253,7 +243,6 @@
         <svg class="hero-card__role ic" aria-hidden="true"><use href="#${roleIcon(hero.roles[0])}"/></svg>
         ${heartButton(`hero-${hero.id}`, hero.name)}
         <span class="hero-card__skins">${fmt(hero.skinCount)} skins</span>
-        ${hero.pubCount ? `<span class="hero-card__ready"><svg class="ic"><use href="#icon-check"/></svg>${fmt(hero.pubCount)} ready</span>` : ''}
       </div>
       <div class="hero-card__body">
         <div class="hero-card__info">
@@ -279,9 +268,8 @@
     if (!raw || typeof raw !== 'object') return null;
     const url = safeLink(raw.url);
     const gate = safeLink(raw.gate);
-    const size = Number(raw.size) > 0 ? Math.round(Number(raw.size)) : 0;
     if (!url && !gate) return null;
-    return { url, gate, size };
+    return { url, gate };
   };
   const skinLinks = (skin) => {
     const raw = state.links[skin.id] || (skin.links && typeof skin.links === 'object' ? skin.links : {}) || {};
@@ -290,7 +278,6 @@
     const legacy = (!zip && !v3105) ? normalizeEntry({
       url: raw.url || skin.file,
       gate: raw.gate || skin.gate,
-      size: raw.size || skin.size,
     }) : null;
     return { zip, v3105, legacy };
   };
@@ -298,17 +285,19 @@
     const l = skinLinks(skin);
     return pickHref(l.zip) || pickHref(l.v3105) || pickHref(l.legacy);
   };
-  const sizeFor = (skin) => {
-    const l = skinLinks(skin);
-    return (l.zip && l.zip.size) || (l.v3105 && l.v3105.size) || (l.legacy && l.legacy.size) || skin.size || 0;
-  };
   const downloadOptions = (skin) => {
     const l = skinLinks(skin);
     const out = [];
-    if (l.zip) out.push({ key: 'zip', label: 'ZIP file', href: pickHref(l.zip), size: l.zip.size });
-    if (l.v3105) out.push({ key: '3105', label: '3105 file', href: pickHref(l.v3105), size: l.v3105.size });
-    if (!out.length && l.legacy) out.push({ key: 'file', label: 'file', href: pickHref(l.legacy), size: l.legacy.size });
+    if (l.zip) out.push({ key: 'zip', label: 'ZIP file', href: pickHref(l.zip) });
+    if (l.v3105) out.push({ key: '3105', label: '3105 file', href: pickHref(l.v3105) });
+    if (!out.length && l.legacy) out.push({ key: 'file', label: 'file', href: pickHref(l.legacy) });
     return out.filter((o) => o.href);
+  };
+
+  const isAvailable = (skin) => {
+    const override = state.overrides[skin.id];
+    const published = typeof override === 'boolean' ? override : Boolean(skin.pub);
+    return published && downloadOptions(skin).length > 0;
   };
 
   const skinCard = (skin) => {
@@ -341,7 +330,6 @@
         <p class="skin-card__hero">${esc(skin.heroName)} <span>${esc(roleLabel(skin.role))}</span></p>
         <h3>${esc(skin.name)}</h3>
         <div class="skin-card__meta">
-          <span><svg class="ic"><use href="#icon-download"/></svg>${options.length ? (options.length > 1 ? 'ZIP + 3105' : options[0].label) : (sizeFor(skin) ? sizeLabel(sizeFor(skin)) : 'No file')}</span>
           <span><svg class="ic"><use href="#icon-clock"/></svg>${dateFmt(skin.release)}</span>
           <span class="skin-card__gets">${getBtns}</span>
         </div>
@@ -382,7 +370,6 @@
     const set = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
     set('#statSkins', fmt(counts.skins));
     set('#statHeroes', fmt(counts.heroes));
-    set('#statPublished', fmt(counts.published));
     set('#heroCountLabel', `${fmt(counts.heroes)} heroes`);
     set('#skinCountLabel', `${fmt(counts.skins)} skins`);
   };
@@ -404,8 +391,7 @@
         .filter(([tier, count]) => count >= 5 || premium.includes(tier))
         .sort((a, b) => b[1] - a[1]);
       const labelFor = (tier) => (state.cat.skins.find((skin) => skin.tier === tier)?.rarity) || roleLabel(tier);
-      tierGroup.innerHTML = chip('all', 'All skins', state.cat.counts.skins, state.tier === 'all' && !state.readyOnly)
-        + chip('ready', 'Ready', state.cat.skins.filter(isAvailable).length, state.readyOnly)
+      tierGroup.innerHTML = chip('all', 'All skins', state.cat.counts.skins, state.tier === 'all')
         + tiers.map(([tier, count]) => chip(tier, labelFor(tier), count, state.tier === tier)).join('');
     }
     const active = $('#activeFilters');
@@ -446,7 +432,6 @@
   /* ---------- Skins ---------- */
   const filteredSkins = () => {
     let skins = state.cat.skins;
-    if (state.readyOnly) skins = skins.filter(isAvailable);
     if (state.favOnly) {
       const saved = new Set(favorites.filter((item) => item.startsWith('skin-')).map((item) => item.slice(5)));
       skins = skins.filter((skin) => saved.has(skin.id));
@@ -498,17 +483,16 @@
     const tag = index === 0 ? 'h1' : 'h2';
     const rarity = skin.rarity || 'Skin';
     const options = available ? downloadOptions(skin) : [];
-    const size = sizeLabel(sizeFor(skin));
 
     return `
     <article class="hero-slide${index === 0 ? ' is-active' : ''}" style="${slideVars(skin.pal)}" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}" ${index === 0 ? '' : 'aria-hidden="true" inert'}>
       <div class="hero-slide__copy">
-        <p class="eyebrow eyebrow--on-dark"><span class="live-dot"></span>${available ? 'Published drop' : 'Coming soon'} <span class="sep">/</span> ${esc(hero?.name || skin.heroName)}</p>
+        <p class="eyebrow eyebrow--on-dark">${available ? 'Available' : 'Coming soon'} <span class="sep">/</span> ${esc(hero?.name || skin.heroName)}</p>
         <${tag} class="hero-slide__title">${esc(lead)}${rest ? ` <span>${esc(rest)}</span>` : ''}</${tag}>
         <div class="hero-slide__tags">
           <span class="chip chip--dark"><svg class="ic"><use href="#${roleIcon(skin.role)}"/></svg>${esc(roleLabel(skin.role))}</span>
           <span class="chip chip--gold"><svg class="ic"><use href="#icon-star"/></svg>${esc(rarity)}</span>
-          <span class="chip chip--dark"><svg class="ic"><use href="#${available ? 'icon-check' : 'icon-lock'}"/></svg>${available ? 'Pack ready' : 'Not available'}</span>
+          <span class="chip chip--dark"><svg class="ic"><use href="#${available ? 'icon-check' : 'icon-lock'}"/></svg>${available ? 'Available' : 'Not available'}</span>
         </div>
         <p class="hero-slide__desc">${esc(skin.heroName)} · <strong>${esc(skin.name)}</strong></p>
         <div class="hero-slide__actions">
@@ -520,9 +504,8 @@
           <button class="btn btn--glass" type="button" data-hero-open="${esc(skin.hero)}"><svg class="ic"><use href="#icon-gem"/></svg>View hero</button>
         </div>
         <dl class="hero-slide__stats">
-          <div><dt>Pack size</dt><dd>${esc(size)}</dd></div>
           <div><dt>Skin tier</dt><dd>${esc(rarity)}</dd></div>
-          <div><dt>Status</dt><dd>${available ? 'Published' : 'Not available'}</dd></div>
+          <div><dt>Status</dt><dd>${available ? 'Available' : 'Not available'}</dd></div>
         </dl>
       </div>
       <div class="hero-slide__visual" aria-hidden="true">
@@ -533,7 +516,7 @@
           <span class="float-card__text"><strong>${esc(rarity)}</strong><small>Skin tier</small></span>
         </span>
         <span class="float-card float-card--rate">
-          <span class="float-card__text"><strong>${available ? 'Ready' : 'Locked'}</strong><small>${available ? 'Pack verified' : 'Admin unpublished'}</small></span>
+          <span class="float-card__text"><strong>${available ? 'Available' : 'Locked'}</strong><small>${available ? 'Download ready' : 'Not available yet'}</small></span>
         </span>
         <span class="art-label">${esc(skin.heroName)} / ${esc(skin.name)}</span>
       </div>
@@ -765,7 +748,7 @@
   const revealHero = (id) => {
     state.role = 'all';
     state.favOnly = false;
-    state.readyOnly = false;
+    
     renderFilters();
     renderHeroes();
     flashCard($(`.hero-card[data-hero="${id}"]`));
@@ -780,7 +763,7 @@
     state.favOnly = true;
     state.hero = null;
     state.tier = 'all';
-    state.readyOnly = false;
+    
     state.limit = PAGE_SIZE;
     renderFilters();
     renderSkins();
@@ -797,7 +780,7 @@
     state.hero = null;
     state.tier = 'all';
     state.favOnly = false;
-    state.readyOnly = false;
+    
     state.limit = Math.max(PAGE_SIZE, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE);
     renderFilters();
     renderSkins();
@@ -820,7 +803,6 @@
       state.hero = id;
       state.tier = 'all';
       state.favOnly = false;
-      state.readyOnly = false;
       state.limit = PAGE_SIZE;
       renderFilters();
       renderSkins();
@@ -857,11 +839,10 @@
         renderHeroes();
       } else if (group?.id === 'tierFilters') {
         if (value === 'ready') {
-          state.readyOnly = !state.readyOnly;
+          
           state.tier = 'all';
         } else {
-          state.readyOnly = false;
-          state.tier = value;
+              state.tier = value;
         }
         state.limit = PAGE_SIZE;
         renderFilters();
@@ -906,7 +887,7 @@
       index.push({
         kind: 'Hero',
         title: hero.name,
-        meta: `${hero.role} · ${fmt(hero.skinCount)} skins · ${fmt(hero.pubCount)} ready`,
+        meta: `${hero.role} ? ${fmt(hero.skinCount)} skins`,
         icon: 'icon-gem',
         haystack: `${hero.name} ${hero.roles.join(' ')} ${hero.title || ''} hero`.toLowerCase(),
         hero: hero.id,

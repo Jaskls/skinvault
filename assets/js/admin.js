@@ -53,11 +53,7 @@
   const fmt = (value) => Number(value || 0).toLocaleString('en-US');
   const hex = (value, fallback) => (/^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback);
   const palVars = (pal = {}) => `--a:${hex(pal.accent, '#5fdcc8')};--b:${hex(pal.glow, '#116b5f')};--c:${hex(pal.base, '#07211f')}`;
-  const sizeLabel = (bytes) => {
-    if (!bytes) return '';
-    const mb = bytes / (1024 * 1024);
-    return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`;
-  };
+
 
   const slugify = (value = '') => {
     const ascii = String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
@@ -253,11 +249,9 @@
   const normalizeLink = (raw = {}) => {
     const url = safeUrl(raw.url);
     const gate = safeUrl(raw.gate);
-    const size = Number(raw.size) > 0 ? Math.round(Number(raw.size)) : 0;
     const out = {};
     if (url) out.url = url;
     if (gate) out.gate = gate;
-    if (size) out.size = size;
     return Object.keys(out).length ? out : null;
   };
 
@@ -567,7 +561,6 @@
     if (zip) parts.push('ZIP' + (zip.gate ? ' ? Safelinku' : ''));
     if (v3105) parts.push('3105' + (v3105.gate ? ' ? Safelinku' : ''));
     const packLabel = parts.length ? parts.join(' + ') : 'No file yet';
-    const size = (zip && zip.size) || (v3105 && v3105.size) || 0;
     return `
     <div class="admin-row${published ? ' is-published' : ''}${changed ? ' is-changed' : ''}${skin.custom ? ' is-custom' : ''}" data-id="${esc(skin.id)}">
       <span class="admin-thumb" style="${palVars(skin.pal)}">
@@ -579,7 +572,7 @@
       </div>
       <div class="admin-row__pack${parts.length ? '' : ' is-missing'}">
         <b>${packLabel}</b>
-        <span>${parts.length ? (size ? sizeLabel(size) : 'linked') : 'add ZIP / 3105 link'}</span>
+        <span>${parts.length ? 'link ready' : 'add ZIP / 3105 link'}</span>
         <button class="admin-link-btn" type="button" data-link-edit="${esc(skin.id)}"><svg class="ic"><use href="#icon-link"/></svg>${parts.length ? 'Edit links' : 'Attach links'}</button>
       </div>
       <div class="admin-row__state${published ? ' is-on' : ''}">${published ? 'Live' : 'Hidden'}${changed ? ' *' : ''}</div>
@@ -774,7 +767,7 @@
     $('#addCoverEmpty')?.removeAttribute('hidden');
     $('#addCoverUrl').value = '';
     ['#addZipUrl','#addZipGate','#addZipSize','#add3105Url','#add3105Gate','#add3105Size'].forEach((id) => { const el = $(id); if (el) el.value = ''; });
-    $('#addPublished').checked = true;
+    const pub = $('#addPublished'); if (pub) pub.checked = false;
     $('#addNote').textContent = state.token
       ? 'Ready to publish.'
       : state.folder
@@ -803,12 +796,10 @@
     const release = $('#addRelease').value || null;
     let zipUrl = ($('#addZipUrl')?.value || '').trim();
     let zipGate = ($('#addZipGate')?.value || '').trim();
-    let zipSizeMb = parseFloat($('#addZipSize')?.value);
     let v3105Url = ($('#add3105Url')?.value || '').trim();
     let v3105Gate = ($('#add3105Gate')?.value || '').trim();
-    let v3105SizeMb = parseFloat($('#add3105Size')?.value);
     const packFile = $('#addPackFile').files?.[0] || null;
-    const published = $('#addPublished').checked;
+    const published = Boolean($('#addPublished')?.checked);
 
     if (!hero || !name) { toast('Pick a hero and give the skin a name'); return; }
     if (!ensureAuth()) return;
@@ -869,11 +860,9 @@
         if (state.token) {
           await ghPut(`assets/packs/${id}.${ext}`, packFile, `feat: add ${hero.name} - ${name} pack`);
           zipUrl = zipUrl || `assets/packs/${id}.${ext}`;
-          if (!Number.isFinite(zipSizeMb) || zipSizeMb <= 0) zipSizeMb = packFile.size / 1048576;
         } else if (state.folder) {
           const saved = await writePack(packFile, id);
           zipUrl = zipUrl || saved || zipUrl;
-          if (!Number.isFinite(zipSizeMb) || zipSizeMb <= 0) zipSizeMb = packFile.size / 1048576;
         }
       }
 
@@ -890,10 +879,9 @@
       }
 
       const links = normalizeSkinLinks({
-        zip: { url: zipUrl, gate: zipGate, size: Number.isFinite(zipSizeMb) && zipSizeMb > 0 ? Math.round(zipSizeMb * 1048576) : 0 },
-        '3105': { url: v3105Url, gate: v3105Gate, size: Number.isFinite(v3105SizeMb) && v3105SizeMb > 0 ? Math.round(v3105SizeMb * 1048576) : 0 },
+        zip: { url: zipUrl, gate: zipGate },
+        '3105': { url: v3105Url, gate: v3105Gate },
       });
-      const primarySize = (links?.zip?.size || links?.['3105']?.size || null);
 
       const entry = {
         id,
@@ -906,7 +894,6 @@
         img,
         pal: state.coverPal || hero.pal,
         pub: published,
-        size: primarySize,
         file: links?.zip?.url || links?.['3105']?.url || null,
         links: links || null,
         custom: true,
@@ -948,10 +935,10 @@
     $('#linkSubject').textContent = `${skin.heroName} - ${skin.name}`;
     $('#linkZipUrl').value = zip.url || '';
     $('#linkZipGate').value = zip.gate || '';
-    $('#linkZipSize').value = zip.size ? (zip.size / 1048576).toFixed(1) : '';
+
     $('#link3105Url').value = v3105.url || '';
     $('#link3105Gate').value = v3105.gate || '';
-    $('#link3105Size').value = v3105.size ? (v3105.size / 1048576).toFixed(1) : '';
+
     openDialog($('#linkDialog'));
     $('#linkZipGate')?.focus();
   };
@@ -963,18 +950,13 @@
     if (!ensureAuth()) return;
 
     const read = (prefix, label) => {
-      const rawUrl = ($(`#${prefix}Url`).value || '').trim();
-      const rawGate = ($(`#${prefix}Gate`).value || '').trim();
-      const sizeMb = parseFloat($(`#${prefix}Size`).value);
+      const rawUrl = ($(`#${prefix}Url`)?.value || '').trim();
+      const rawGate = ($(`#${prefix}Gate`)?.value || '').trim();
       const url = safeUrl(rawUrl);
       if (rawUrl && !url) { toast(`${label} direct link must start with https:// or assets/`); return null; }
       const gate = safeUrl(rawGate);
       if (rawGate && (!gate || !/^https:\/\//i.test(gate))) { toast(`${label} Safelinku link must start with https://`); return null; }
-      return {
-        url: url || '',
-        gate: gate || '',
-        size: Number.isFinite(sizeMb) && sizeMb > 0 ? Math.round(sizeMb * 1048576) : 0,
-      };
+      return { url: url || '', gate: gate || '' };
     };
 
     const zip = read('linkZip', 'ZIP');
@@ -990,17 +972,14 @@
     const lib = state.library.skins.find((entry) => entry.id === id);
     const primaryUrl = links?.zip?.url || links?.['3105']?.url || null;
     const primaryGate = links?.zip?.gate || links?.['3105']?.gate || null;
-    const primarySize = links?.zip?.size || links?.['3105']?.size || null;
     if (skin) {
       skin.file = primaryUrl;
       skin.gate = primaryGate;
-      skin.size = primarySize || skin.size || null;
       skin.links = links || null;
     }
     if (lib) {
       lib.file = primaryUrl;
       lib.gate = primaryGate;
-      lib.size = primarySize || lib.size || null;
       lib.links = links || null;
     }
 
@@ -1040,7 +1019,7 @@
         const hero = catalog.heroes.find((entry) => entry.id === raw.hero) || catalog.heroes.find((entry) => entry.name === raw.heroName);
         if (!hero) return;
         if (catalog.skins.some((skin) => skin.id === raw.id)) return;
-        const links = normalizeSkinLinks(raw.links || (state.library.links[raw.id]) || { url: raw.file, gate: raw.gate, size: raw.size });
+        const links = normalizeSkinLinks(raw.links || (state.library.links[raw.id]) || { url: raw.file, gate: raw.gate });
         catalog.skins.unshift({
           id: raw.id,
           hero: hero.id,
@@ -1052,8 +1031,7 @@
           release: raw.release || null,
           img: raw.img || hero.img || null,
           pal: raw.pal || hero.pal,
-          pub: raw.pub !== false,
-          size: raw.size || links?.zip?.size || links?.['3105']?.size || null,
+          pub: raw.pub === true,
           file: raw.file || links?.zip?.url || links?.['3105']?.url || null,
           gate: raw.gate || links?.zip?.gate || links?.['3105']?.gate || null,
           links: links || null,
