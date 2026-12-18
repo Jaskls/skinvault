@@ -59,61 +59,68 @@
           <svg class="ic icon-moon"><use href="#icon-moon"/></svg>
           <svg class="ic icon-sun"><use href="#icon-sun"/></svg>
         </button>
-        <button class="btn btn--gold btn--sm" type="button" id="addBtn" disabled><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
       </div>
     </div>
   </header>
 
   <main class="admin-main" id="adminMain">
-    <div class="admin-intro">
-      <p class="eyebrow">Admin <span class="sep">/</span> Skin manager</p>
-      <h1>Publish, add, and link skins.</h1>
-      <p>Everything runs on your own files — no cloud bucket. Publishing is locked until you unlock this tab with your GitHub admin key. Add a cover, a real MediaFire file, and a <strong>Safelinku</strong> link so downloads pass through Safelinku first (you earn), then go to the real file.</p>
+    <div class="admin-head">
+      <div>
+        <p class="eyebrow">Admin <span class="sep">/</span> Skin manager</p>
+        <h1>Skin manager</h1>
+      </div>
+      <button class="btn btn--gold" type="button" id="addBtn" disabled><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
     </div>
 
     <div class="admin-stats">
-      <div><strong id="statTotal">—</strong><span>skins</span></div>
-      <div><strong id="statPublished">—</strong><span>published</span></div>
-      <div><strong id="statHidden">—</strong><span>not published</span></div>
-      <div><strong id="statChanged">0</strong><span>unsaved changes</span></div>
+      <div><strong id="statTotal">-</strong><span>Total skins</span></div>
+      <div><strong id="statPublished">-</strong><span>Published</span></div>
+      <div><strong id="statHidden">-</strong><span>Hidden</span></div>
+      <div><strong id="statChanged">0</strong><span>Unsaved</span></div>
     </div>
 
     <div class="admin-toolbar">
-      <label class="admin-search">
-        <svg class="ic"><use href="#icon-search"/></svg>
-        <input id="adminSearch" type="search" placeholder="Search a skin or hero…" autocomplete="off" spellcheck="false" aria-label="Search skins and heroes">
-        <kbd>/</kbd>
-      </label>
-      <select class="admin-select" id="adminHero" aria-label="Filter by hero">
-        <option value="all">All heroes</option>
-      </select>
-      <div class="admin-chips" id="adminStatusFilter" role="group" aria-label="Filter by publish status">
-        <button class="chip is-active" type="button" data-status="all" aria-pressed="true">All</button>
-        <button class="chip" type="button" data-status="published" aria-pressed="false">Published</button>
-        <button class="chip" type="button" data-status="hidden" aria-pressed="false">Not published</button>
-        <button class="chip" type="button" data-status="changed" aria-pressed="false">Changed</button>
+      <div class="admin-toolbar__row">
+        <label class="admin-search">
+          <svg class="ic"><use href="#icon-search"/></svg>
+          <input id="adminSearch" type="search" placeholder="Search skin or hero..." autocomplete="off" spellcheck="false" aria-label="Search skins and heroes">
+          <kbd>/</kbd>
+        </label>
+        <select class="admin-select" id="adminHero" aria-label="Filter by hero">
+          <option value="all">All heroes</option>
+        </select>
+        <div class="admin-chips" id="adminStatusFilter" role="group" aria-label="Filter by publish status">
+          <button class="chip is-active" type="button" data-status="all" aria-pressed="true">All</button>
+          <button class="chip" type="button" data-status="published" aria-pressed="false">Published</button>
+          <button class="chip" type="button" data-status="hidden" aria-pressed="false">Hidden</button>
+          <button class="chip" type="button" data-status="changed" aria-pressed="false">Changed</button>
+        </div>
       </div>
-      <div class="admin-bulk">
-        <button class="btn btn--outline btn--sm" type="button" id="connectBtn" title="Pick the site folder so the admin can write art and JSON directly">
-          <svg class="ic"><use href="#icon-folder"/></svg><span id="connectLabel">Connect folder</span>
-        </button>
-        <button class="btn btn--outline btn--sm" type="button" data-bulk="packed">Publish linked</button>
-        <button class="btn btn--outline btn--sm" type="button" data-bulk="hide">Unpublish all</button>
-        <button class="btn btn--outline btn--sm" type="button" data-bulk="reset">Reset changes</button>
-        <button class="btn btn--outline btn--sm" type="button" id="copyBtn" disabled>Copy JSON</button>
-        <button class="btn btn--gold btn--sm" type="button" id="saveBtn" disabled>Save library</button>
+      <div class="admin-toolbar__row admin-toolbar__row--actions">
+        <div class="admin-bulk">
+          <button class="btn btn--outline btn--sm" type="button" data-bulk="packed">Publish linked</button>
+          <button class="btn btn--outline btn--sm" type="button" data-bulk="hide">Hide all</button>
+          <button class="btn btn--outline btn--sm" type="button" data-bulk="reset">Reset</button>
+        </div>
+        <div class="admin-bulk">
+          <button class="btn btn--outline btn--sm" type="button" id="connectBtn" title="Pick the site folder for local file writes">
+            <svg class="ic"><use href="#icon-folder"/></svg><span id="connectLabel">Connect folder</span>
+          </button>
+          <button class="btn btn--outline btn--sm" type="button" id="copyBtn" disabled>Copy JSON</button>
+          <button class="btn btn--gold btn--sm" type="button" id="saveBtn" disabled>Save</button>
+        </div>
       </div>
     </div>
 
-    <p class="admin-hint" id="adminCount">Loading the vault…</p>
+    <p class="admin-hint" id="adminCount">Loading...</p>
     <div class="admin-list" id="adminList" aria-busy="true"></div>
     <div class="load-more-wrap">
-      <button class="btn btn--outline" type="button" id="adminMore" hidden>Load more skins <svg class="ic"><use href="#icon-arrow-right"/></svg></button>
+      <button class="btn btn--outline" type="button" id="adminMore" hidden>Load more <svg class="ic"><use href="#icon-arrow-right"/></svg></button>
     </div>
   </main>
 
   <footer class="admin-foot">
-    <p>Nothing is stored on a server. The admin key stays in this browser tab and writes go through the GitHub API with your own permissions — there is no password or secret in the site files. Lock the tab when you are done (or just close it).</p>
+    <p>Admin key stays in this tab only. Lock or close the tab when done.</p>
   </footer>
 
   <!-- Unlock -->

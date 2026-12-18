@@ -480,7 +480,7 @@
           <span class="chip chip--gold"><svg class="ic"><use href="#icon-star"/></svg>${esc(rarity)}</span>
           <span class="chip chip--dark"><svg class="ic"><use href="#${available ? 'icon-check' : 'icon-lock'}"/></svg>${available ? 'Pack ready' : 'Not available'}</span>
         </div>
-        <p class="hero-slide__desc">${esc(skin.heroName)}’s <strong>${esc(skin.name)}</strong> skin, pulled straight from the vault catalog. ${available ? (fileUrl ? 'The file is linked and ready — grab it below.' : 'No download file is linked yet — the vault admin can attach one.') : 'This skin is in the catalog but the admin has not published it for download yet.'}</p>
+        <p class="hero-slide__desc">${esc(skin.heroName)} · <strong>${esc(skin.name)}</strong></p>
         <div class="hero-slide__actions">
           ${available
             ? (fileUrl
