@@ -53,6 +53,8 @@
     token: '',
     login: '',
     publishing: false,
+    needsDeploy: false,
+    pendingAssets: [],
   };
 
   const BATCH_RARITIES = ['Collector', 'Legend', 'Supreme', 'Grand', 'Epic', 'Starlight', 'Exquisite', 'Deluxe', 'Exceptional', 'Common', 'Skin'];
@@ -393,6 +395,10 @@
         ...(existing && existing.sha ? { sha: existing.sha } : {}),
       }),
     });
+    if (/^assets\/(?:art\/custom|packs)\//.test(path)) {
+      if (!state.pendingAssets.includes(path)) state.pendingAssets.push(path);
+      state.needsDeploy = true;
+    }
     return body;
   };
 
@@ -715,25 +721,46 @@
     button.textContent = on ? 'Publishing…' : 'Save library';
   };
 
+  const deployLive = async (files = {}) => {
+    const payload = { ...files };
+    if (state.pendingAssets.length) payload.assets = state.pendingAssets.slice();
+    return localFetch('/api/site/deploy', { method: 'POST', body: payload });
+  };
+
   const publishRemote = async ({ silent = false } = {}) => {
     const availDirty = overridesKey() !== overridesKey(state.saved);
     const customDirty = libraryKey() !== state.savedLibrary;
+    const availText = availDirty ? `${manifest()}\n` : '';
+    const customText = customDirty ? `${JSON.stringify(libraryPayload(), null, 2)}\n` : '';
     if (availDirty) {
-      const avail = new Blob([`${manifest()}\n`], { type: 'application/json' });
+      const avail = new Blob([availText], { type: 'application/json' });
       await ghPut('data/availability.json', avail, 'chore: update publish state');
+      state.needsDeploy = true;
     }
     if (customDirty) {
-      const custom = new Blob([`${JSON.stringify(libraryPayload(), null, 2)}\n`], { type: 'application/json' });
+      const custom = new Blob([customText], { type: 'application/json' });
       await ghPut('data/custom-skins.json', custom, 'chore: update custom skins');
+      state.needsDeploy = true;
     }
     state.saved = { ...state.overrides };
     state.savedLibrary = libraryKey();
     updateStats();
-    if (!silent) {
-      toast(availDirty || customDirty
-        ? 'Published - your site will refresh in about a minute'
-        : 'Everything was already up to date');
+    if (!state.needsDeploy) {
+      if (!silent) toast('Everything was already up to date');
+      return true;
     }
+    try {
+      await deployLive({
+        ...(availText ? { availability: availText } : {}),
+        ...(customText ? { custom: customText } : {}),
+      });
+      state.needsDeploy = false;
+      state.pendingAssets = [];
+      if (!silent) toast('Published - live site updated');
+    } catch (error) {
+      toast(`Saved to GitHub, but the live site did not update: ${error.message}`);
+    }
+    return true;
   };
 
   const saveAll = async ({ silent = false } = {}) => {
@@ -952,11 +979,14 @@
       if (state.token || state.folder) saved = await saveAll({ silent: true });
       closeDialog($('#addDialog'));
       resetAddForm();
-      toast(state.token
-        ? (saved ? `${name} published` : `${name} added - publish failed, try Save`)
-        : state.folder
+      if (state.token) {
+        if (saved && !state.needsDeploy) toast(`${name} published live`);
+        else if (!saved) toast(`${name} added - publish failed, try Save`);
+      } else {
+        toast(state.folder
           ? `${name} added and saved to the project folder`
           : `${name} added - unlock to publish`);
+      }
     } catch (error) {
       toast(`Could not add the skin: ${error.message}`);
     } finally {
@@ -1039,7 +1069,7 @@
 
   const localFetch = async (path, options = {}) => {
     const key = localToken();
-    if (!key) throw new Error('Open admin with the JayScript Admin desktop shortcut to use batch upload.');
+    if (!key) throw new Error('Open admin with the JayScript Admin desktop shortcut to use local admin tools.');
     const init = {
       method: options.method || 'GET',
       cache: 'no-store',
@@ -1056,7 +1086,7 @@
     try {
       res = await fetch(path, init);
     } catch (error) {
-      throw new Error('Could not reach the local batch service. Open admin from the JayScript Admin shortcut.');
+      throw new Error('Could not reach the local admin service. Open admin from the JayScript Admin shortcut.');
     }
     let data = null;
     const text = await res.text();
@@ -1744,7 +1774,9 @@
         const saved = await saveAll({ silent: true });
         if (saved) {
           batchAppliedStore.add(job.id);
-          toast(`Applied ${applied} ${applied === 1 ? 'skin' : 'skins'} and published${warnings.length ? ' - some covers were skipped' : ''}`);
+          if (!state.needsDeploy) {
+            toast(`Applied ${applied} ${applied === 1 ? 'skin' : 'skins'} and published live${warnings.length ? ' - some covers were skipped' : ''}`);
+          }
           const unfinished = (job.entries || []).some((entry) => entry.status !== 'done');
           if (!unfinished) closeDialog($('#batchDialog'));
         } else {

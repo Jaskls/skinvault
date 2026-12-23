@@ -28,6 +28,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import batch_service  # noqa: E402
+import site_deploy  # noqa: E402
 
 ROOT = batch_service.ROOT
 LOCAL_DIR = batch_service.LOCAL_DIR
@@ -40,6 +41,7 @@ MAX_BODY = 2 * 1024 * 1024
 
 CREDENTIALS = batch_service.CredentialStore()
 BATCH = batch_service.BatchManager(CREDENTIALS)
+DEPLOY_LOCK = threading.Lock()
 
 
 def allowed_path(url_path):
@@ -157,6 +159,19 @@ class AdminHandler(http.server.SimpleHTTPRequestHandler):
             if method == "GET" and path == "/api/batch/status":
                 payload = {"ok": True}
                 payload.update(BATCH.status())
+                self._send_json(200, payload)
+                return
+
+            if method == "POST" and path == "/api/site/deploy":
+                body = self._read_json()
+                if not DEPLOY_LOCK.acquire(blocking=False):
+                    raise batch_service.ServiceError("A live site deploy is already running. Wait a moment and try again.")
+                try:
+                    result = site_deploy.deploy_public_site(body)
+                finally:
+                    DEPLOY_LOCK.release()
+                payload = {"ok": True}
+                payload.update(result)
                 self._send_json(200, payload)
                 return
 

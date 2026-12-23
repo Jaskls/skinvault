@@ -26,8 +26,9 @@ assets/css/style.css           # Public design tokens + components
 assets/css/admin.css           # Admin page layout
 assets/js/main.js              # Public rendering, filters, search, favorites, downloads
 assets/js/admin.js             # Admin publish toggles, link editor, batch upload UI
-tools/admin_launcher.pyw       # Local-only admin server + batch API
+tools/admin_launcher.pyw       # Local-only admin server + batch API + live deploy API
 tools/batch_service.py         # MediaFire / SafelinkU clients, folder scan, job runner
+tools/site_deploy.py           # Public-only staging + Cloudflare Pages deploy
 tools/build_catalog.py         # Rebuild data/catalog.json from catalog + image manifest
 _headers, _redirects, 404.html # Cloudflare Pages security/404 config
 robots.txt                     # Blocks admin paths from crawlers
@@ -138,7 +139,7 @@ batch-upload/
 2. Review the detected skins. Existing catalog matches are shown as **Catalog skin**; new skins let you edit **Hero**, **Skin name**, **Rarity**, and **Release** inline. Fix any row showing **Choose hero...**.
 3. Click **Upload & create links**. The launcher uploads both files per skin to MediaFire, gets the direct download links, and creates two SafelinkU links (one for ZIP, one for 3105). Progress is shown per skin; if something fails, **Retry failed** resumes and skips files that already uploaded.
 4. When finished, click **Apply results**. Links are added to the library; existing catalog skins are published via `data/availability.json`, and new custom skins are added to `data/custom-skins.json` (covers uploaded to `assets/art/custom/<id>.webp`).
-5. With **Publish after applying** checked, results are committed immediately via your unlocked admin token (or written to the connected folder). You can also untick it and press **Save** later.
+5. With **Publish after applying** checked, results are committed immediately via your unlocked admin token (or written to the connected folder). When admin is open from the JayScript Admin shortcut, the launcher then deploys the public site to Cloudflare Pages automatically. You can also untick it and press **Save** later.
 
 Notes:
 
@@ -162,7 +163,8 @@ To change links on an existing skin, press **Edit links / Attach links** on its 
 - Toggling a skin's switch changes `data/availability.json` (catalog skins start with `pub: false`; overrides set them live/hidden). **Unsaved** only counts changes that differ from what you last saved.
 - **Publish linked** publishes every skin that has a ZIP or 3105 link attached.
 - When unlocked with GitHub, only changed JSON files are committed; new covers are committed before the JSON. With a connected folder, files are written directly into the project.
-- The public site reads links from `data/custom-skins.json` (works for both catalog and custom skin ids) and availability overrides from `data/availability.json`. `downloadsEnabled` stays `false`.
+- When admin is opened from the **JayScript Admin** desktop shortcut (or `tools/admin_launcher.pyw`), saving also runs the local deploy API: it fast-forwards local `main` from GitHub, stages only public files, and deploys Cloudflare Pages project `skinvault`. If the local deploy fails, admin warns you and the next **Save library** retries it.
+- The public site reads links from `data/custom-skins.json` (works for both catalog and custom skin ids) and availability overrides from `data/availability.json`. `downloadsEnabled` stays `false`. Published skins with download links are sorted first in the skin list and featured first in the homepage carousel.
 
 ## Run locally
 
@@ -174,13 +176,15 @@ Open `http://127.0.0.1:4173/` for the public homepage. For the manager and batch
 
 ## Deploying the public site (Cloudflare Pages)
 
-The public site is hosted on Cloudflare Pages project `skinvault` at https://skinvault-bdg.pages.dev/. **Never deploy admin files** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`) — stage only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, public `assets/`, and `data/`) and deploy with Wrangler:
+The public site is hosted on Cloudflare Pages project `skinvault` at https://skinvault-bdg.pages.dev/. Publishing from admin normally deploys it automatically through the local launcher. You can also run the public-only deploy manually:
 
 ```bash
-npx wrangler pages deploy <public-staging-folder> --project-name skinvault --branch main --commit-dirty=true
+python tools/site_deploy.py
 ```
 
-The Deploy guide should verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site after deploying. If you publish from admin using the GitHub token, commit/pull the updated `data/*.json` and covers into the public staging folder before deploying.
+`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name skinvault --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+
+After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 
 ## Rebuilding the catalog
 

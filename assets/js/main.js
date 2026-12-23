@@ -438,7 +438,10 @@
     }
     if (state.tier !== 'all') skins = skins.filter((skin) => skin.tier === state.tier);
     if (state.hero) skins = skins.filter((skin) => skin.hero === state.hero);
-    return skins;
+    return [...skins].sort((a, b) => {
+      const live = Number(isAvailable(b)) - Number(isAvailable(a));
+      return live || (b.release || '').localeCompare(a.release || '');
+    });
   };
 
   const renderSkins = (append = false) => {
@@ -650,9 +653,20 @@
     const track = $('#heroTrack');
     const dots = $('#heroDots');
     if (!track) return;
-    const pick = state.cat.featured
+    const featuredIds = Array.isArray(state.cat.featured) ? state.cat.featured : [];
+    const curated = featuredIds
       .map((id) => state.cat.skins.find((skin) => skin.id === id))
       .filter(Boolean);
+    const available = state.cat.skins.filter(isAvailable);
+    const maxSlides = Math.max(curated.length, 1);
+    const pick = [];
+    const seen = new Set();
+    for (const skin of [...available, ...curated]) {
+      if (!skin || seen.has(skin.id)) continue;
+      seen.add(skin.id);
+      pick.push(skin);
+      if (pick.length >= maxSlides) break;
+    }
     state.featured = pick;
     if (!pick.length) return;
 
