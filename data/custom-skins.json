@@ -1,5 +1,14 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-23T04:53:11.052Z",
   "skins": [],
-  "links": {}
+  "links": {
+    "source-aldous-645": {
+      "3105": {
+        "gate": "https://sfl.gl/QLj5AtK2"
+      },
+      "zip": {
+        "gate": "https://sfl.gl/zUoBBz"
+      }
+    }
+  }
 }
