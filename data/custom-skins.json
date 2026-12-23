@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T04:53:11.052Z",
+  "updatedAt": "2026-12-23T05:53:45.770Z",
   "skins": [],
   "links": {
     "source-aldous-645": {
@@ -8,6 +8,14 @@
       },
       "zip": {
         "gate": "https://sfl.gl/zUoBBz"
+      }
+    },
+    "source-aamon-1095": {
+      "3105": {
+        "gate": "https://sfl.gl/ZOBHM"
+      },
+      "zip": {
+        "gate": "https://sfl.gl/iFtFYy"
       }
     }
   }
