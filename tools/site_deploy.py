@@ -36,8 +36,8 @@ ROOT = batch_service.ROOT
 LOCAL_DIR = batch_service.LOCAL_DIR
 DEPLOY_LOG = LOCAL_DIR / "deploy.log"
 
-PROJECT = "skinvault"
-PROD_URL = "https://skinvault-bdg.pages.dev/"
+PROJECT = "jayscript"
+PROD_URL = "https://jayscript.pages.dev/"
 RAW_BASE = "https://raw.githubusercontent.com/Jaskls/skinvault/main/"
 
 PUBLIC_ROOT_FILES = ("index.html", "404.html", "robots.txt", "_headers", "_redirects")
@@ -371,7 +371,7 @@ def deploy_public_site(payload=None, *, sync_git: bool = True) -> dict:
                 f"Cloudflare deploy failed: {tail or 'wrangler exited with an error'}"
             )
 
-        match = re.search(r"https://([a-z0-9-]+)\.skinvault-bdg\.pages\.dev", output)
+        match = re.search(r"https://([a-z0-9-]+)\.jayscript\.pages\.dev", output)
         deployment_url = match.group(0) if match else ""
         result = {
             "url": PROD_URL,

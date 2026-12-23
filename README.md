@@ -2,7 +2,7 @@
 
 A fast, dependency-free homepage for browsing Mobile Legends: Bang Bang skins, with local artwork, per-image color theming, Safelinku-gated downloads, and a local-only skin manager.
 
-**Live:** https://skinvault-bdg.pages.dev/
+**Live:** https://jayscript.pages.dev/
 
 ## What's inside
 
@@ -47,7 +47,7 @@ python tools/admin_launcher.pyw
 # or double-click the JayScript Admin shortcut on the Desktop
 ```
 
-The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://skinvault-bdg.pages.dev/ in a new tab. The launcher opens `http://127.0.0.1:8765/admin.html` in your browser. Launching it again reuses the running instance.
+The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.pages.dev/ in a new tab. The launcher opens `http://127.0.0.1:8765/admin.html` in your browser. Launching it again reuses the running instance.
 
 ## Unlocking publishing
 
@@ -163,7 +163,7 @@ To change links on an existing skin, press **Edit links / Attach links** on its 
 - Toggling a skin's switch changes `data/availability.json` (catalog skins start with `pub: false`; overrides set them live/hidden). **Unsaved** only counts changes that differ from what you last saved.
 - **Publish linked** publishes every skin that has a ZIP or 3105 link attached.
 - When unlocked with GitHub, only changed JSON files are committed; new covers are committed before the JSON. With a connected folder, files are written directly into the project.
-- When admin is opened from the **JayScript Admin** desktop shortcut (or `tools/admin_launcher.pyw`), saving also runs the local deploy API: it fast-forwards local `main` from GitHub, stages only public files, and deploys Cloudflare Pages project `skinvault`. If the local deploy fails, admin warns you and the next **Save library** retries it.
+- When admin is opened from the **JayScript Admin** desktop shortcut (or `tools/admin_launcher.pyw`), saving also runs the local deploy API: it fast-forwards local `main` from GitHub, stages only public files, and deploys Cloudflare Pages project `jayscript`. If the local deploy fails, admin warns you and the next **Save library** retries it.
 - The public site reads links from `data/custom-skins.json` (works for both catalog and custom skin ids) and availability overrides from `data/availability.json`. `downloadsEnabled` stays `false`. Published skins with download links are sorted first in the skin list and featured first in the homepage carousel.
 
 ## Run locally
@@ -176,13 +176,13 @@ Open `http://127.0.0.1:4173/` for the public homepage. For the manager and batch
 
 ## Deploying the public site (Cloudflare Pages)
 
-The public site is hosted on Cloudflare Pages project `skinvault` at https://skinvault-bdg.pages.dev/. Publishing from admin normally deploys it automatically through the local launcher. You can also run the public-only deploy manually:
+The public site is hosted on Cloudflare Pages project `jayscript` at https://jayscript.pages.dev/. Publishing from admin normally deploys it automatically through the local launcher. You can also run the public-only deploy manually:
 
 ```bash
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name skinvault --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
 
 After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 
