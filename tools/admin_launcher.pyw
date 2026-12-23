@@ -34,7 +34,7 @@ LOCAL_DIR = batch_service.LOCAL_DIR
 RUNTIME_FILE = batch_service.RUNTIME_FILE
 HOST = "127.0.0.1"
 PORTS = range(8765, 8776)
-ALLOWED_FILES = {"admin.html"}
+ALLOWED_FILES = {"admin.html", "index.html"}
 ALLOWED_PREFIXES = ("assets/", "data/")
 MAX_BODY = 2 * 1024 * 1024
 

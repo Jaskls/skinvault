@@ -46,7 +46,7 @@ python tools/admin_launcher.pyw
 # or double-click the JayScript Admin shortcut on the Desktop
 ```
 
-The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, and `data/`. It opens `http://127.0.0.1:8765/admin.html` in your browser. Launching it again reuses the running instance.
+The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://skinvault-bdg.pages.dev/ in a new tab. The launcher opens `http://127.0.0.1:8765/admin.html` in your browser. Launching it again reuses the running instance.
 
 ## Unlocking publishing
 
