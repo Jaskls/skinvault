@@ -55,6 +55,38 @@
     publishing: false,
   };
 
+  const BATCH_RARITIES = ['Collector', 'Legend', 'Supreme', 'Grand', 'Epic', 'Starlight', 'Exquisite', 'Deluxe', 'Exceptional', 'Common', 'Skin'];
+  const BATCH_OFFLINE_NOTE = 'Open admin with the <b>JayScript Admin</b> desktop shortcut to use batch upload. The local launcher handles MediaFire and SafelinkU safely.';
+  const batch = {
+    online: false,
+    status: null,
+    scan: null,
+    job: null,
+    pollTimer: 0,
+    pollBusy: false,
+    pollErrors: 0,
+    applying: false,
+    appliedJobId: '',
+  };
+  const batchAppliedStore = {
+    key: 'sv-batch-applied',
+    list() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(this.key) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (error) { return []; }
+    },
+    has(id) { return this.list().includes(id); },
+    add(id) {
+      const list = this.list().filter((item) => item !== id);
+      list.push(id);
+      try { localStorage.setItem(this.key, JSON.stringify(list.slice(-100))); } catch (error) { /* blocked */ }
+    },
+    remove(id) {
+      try { localStorage.setItem(this.key, JSON.stringify(this.list().filter((item) => item !== id))); } catch (error) { /* blocked */ }
+    },
+  };
+
   const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
   ));
@@ -72,11 +104,12 @@
     return String(rarity).toLowerCase().replace(/[^a-z0-9]+/g, '');
   };
 
-  const effective = (skin) => {
-    const override = state.overrides[skin.id];
+  const effectiveWith = (skin, overrides) => {
+    const override = overrides[skin.id];
     return typeof override === 'boolean' ? override : Boolean(skin.pub);
   };
-  const isChanged = (skin) => effective(skin) !== Boolean(skin.pub);
+  const effective = (skin) => effectiveWith(skin, state.overrides);
+  const isChanged = (skin) => effectiveWith(skin, state.overrides) !== effectiveWith(skin, state.saved);
   const libraryPayload = () => ({
     updatedAt: state.library.updatedAt || null,
     skins: state.library.skins,
@@ -566,8 +599,8 @@
     const zip = rec.zip;
     const v3105 = rec['3105'];
     const parts = [];
-    if (zip) parts.push('ZIP' + (zip.gate ? ' ? Safelinku' : ''));
-    if (v3105) parts.push('3105' + (v3105.gate ? ' ? Safelinku' : ''));
+    if (zip) parts.push('ZIP' + (zip.gate ? ' · Safelinku' : ''));
+    if (v3105) parts.push('3105' + (v3105.gate ? ' · Safelinku' : ''));
     const packLabel = parts.length ? parts.join(' + ') : 'No file yet';
     return `
     <div class="admin-row${published ? ' is-published' : ''}${changed ? ' is-changed' : ''}${skin.custom ? ' is-custom' : ''}" data-id="${esc(skin.id)}">
@@ -576,7 +609,7 @@
       </span>
       <div class="admin-row__name">
         <strong>${esc(skin.name)}</strong>
-        <span>${skin.custom ? '<em class="admin-tag">Custom</em> ' : ''}${esc(skin.heroName)} ? ${esc(skin.rarity || 'Common')}${skin.release ? ` ? ${esc(skin.release)}` : ''}</span>
+        <span>${skin.custom ? '<em class="admin-tag">Custom</em> ' : ''}${esc(skin.heroName)} · ${esc(skin.rarity || 'Common')}${skin.release ? ` · ${esc(skin.release)}` : ''}</span>
       </div>
       <div class="admin-row__pack${parts.length ? '' : ' is-missing'}">
         <b>${packLabel}</b>
@@ -998,6 +1031,739 @@
     toast(links ? 'Download links saved' : 'Download links removed');
   };
 
+  /* ---------- Batch upload (local launcher API) ---------- */
+  const localToken = () => {
+    const meta = document.querySelector('meta[name="jayscript-local-token"]');
+    return meta ? (meta.getAttribute('content') || '') : '';
+  };
+
+  const localFetch = async (path, options = {}) => {
+    const key = localToken();
+    if (!key) throw new Error('Open admin with the JayScript Admin desktop shortcut to use batch upload.');
+    const init = {
+      method: options.method || 'GET',
+      cache: 'no-store',
+      headers: {
+        'X-JayScript-Key': key,
+        Accept: 'application/json',
+      },
+    };
+    if (options.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(options.body);
+    }
+    let res;
+    try {
+      res = await fetch(path, init);
+    } catch (error) {
+      throw new Error('Could not reach the local batch service. Open admin from the JayScript Admin shortcut.');
+    }
+    let data = null;
+    const text = await res.text();
+    if (text) { try { data = JSON.parse(text); } catch (error) { data = null; } }
+    if (!res.ok || !data || data.ok === false) {
+      const message = (data && data.error) || (res.status === 403
+        ? 'Local admin key is missing or expired. Reload this page from the JayScript Admin shortcut.'
+        : `Local service error (${res.status})`);
+      throw new Error(message);
+    }
+    return data;
+  };
+
+  const localBlob = async (path) => {
+    const key = localToken();
+    if (!key) throw new Error('Local admin key is missing. Reload from the desktop shortcut.');
+    let res;
+    try {
+      res = await fetch(path, {
+        cache: 'no-store',
+        headers: { 'X-JayScript-Key': key },
+      });
+    } catch (error) {
+      throw new Error('Could not reach the local batch service.');
+    }
+    if (!res.ok) throw new Error(`Could not read cover image (${res.status})`);
+    return res.blob();
+  };
+
+  const batchActive = (job) => Boolean(job && (job.status === 'queued' || job.status === 'running'));
+  const batchCustomId = (heroId, name) => (
+    `custom-${slugify(heroId || 'hero').slice(0, 22)}-${slugify(name || 'skin').slice(0, 38)}`
+  );
+
+  const setBatchOffline = (message = '') => {
+    batch.online = false;
+    const note = $('#batchLocalNote');
+    if (note) {
+      note.hidden = false;
+      if (message) note.textContent = message;
+      else note.innerHTML = BATCH_OFFLINE_NOTE;
+    }
+    const status = $('#batchCredStatus');
+    if (status) {
+      status.textContent = 'Launcher offline';
+      status.className = 'batch-cred-status is-bad';
+    }
+    ['#batchCredSave', '#batchCredClear', '#batchBrowse', '#batchScanBtn', '#batchStartBtn'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.disabled = true;
+    });
+  };
+
+  const renderBatchCredentials = (cred = {}) => {
+    const sl = Boolean(cred.safelinku);
+    const mf = Boolean(cred.mediafire);
+    const status = $('#batchCredStatus');
+    if (status) {
+      if (sl && mf) {
+        status.textContent = 'Saved for this Windows user';
+        status.className = 'batch-cred-status is-ok';
+      } else {
+        const missing = [];
+        if (!sl) missing.push('SafelinkU token');
+        if (!mf) missing.push('MediaFire details');
+        status.textContent = `Missing: ${missing.join(' + ')}`;
+        status.className = 'batch-cred-status is-warn';
+      }
+    }
+    const details = $('#batchCredDetails');
+    if (details) details.open = !(sl && mf);
+    const setPlaceholder = (sel, saved, emptyText) => {
+      const el = $(sel);
+      if (el) el.placeholder = saved ? 'Saved - leave blank to keep' : emptyText;
+    };
+    setPlaceholder('#batchSlToken', sl, 'Paste SafelinkU API token');
+    setPlaceholder('#batchMfPassword', mf, 'MediaFire password');
+    setPlaceholder('#batchMfAppId', mf, 'Application ID');
+    setPlaceholder('#batchMfApiKey', mf, 'API key');
+    const email = $('#batchMfEmail');
+    if (email) {
+      email.placeholder = cred.mediafireEmail || 'you@example.com';
+      if (!email.value && cred.mediafireEmail) email.value = cred.mediafireEmail;
+    }
+  };
+
+  const updateBatchScanControls = () => {
+    const start = $('#batchStartBtn');
+    if (!start) return;
+    const running = batchActive(batch.job);
+    start.disabled = !batch.online || running || !batch.scan || !(batch.scan.entries || []).length;
+  };
+
+  const heroOptionsHTML = (selected) => {
+    const heroes = (state.cat?.heroes || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+    const options = ['<option value="">Choose hero...</option>'];
+    heroes.forEach((hero) => {
+      options.push(`<option value="${esc(hero.id)}"${hero.id === selected ? ' selected' : ''}>${esc(hero.name)}</option>`);
+    });
+    return options.join('');
+  };
+
+  const rarityOptionsHTML = (selected) => {
+    const value = BATCH_RARITIES.includes(selected) ? selected : 'Skin';
+    return BATCH_RARITIES.map((rarity) => (
+      `<option value="${esc(rarity)}"${rarity === value ? ' selected' : ''}>${esc(rarity === 'Skin' ? 'Skin (no tier)' : rarity)}</option>`
+    )).join('');
+  };
+
+  const updateBatchReady = () => {
+    if (!batch.scan) return;
+    const entries = batch.scan.entries || [];
+    const ready = entries.filter((entry) => entry.hero && String(entry.name || '').trim()).length;
+    const badge = $('#batchScanReady');
+    if (badge) {
+      badge.textContent = entries.length ? `${ready} of ${entries.length} ready` : 'Nothing found';
+      badge.className = `batch-badge ${entries.length && ready === entries.length ? 'is-ok' : 'is-warn'}`;
+    }
+    const summary = $('#batchScanSummary');
+    if (summary) {
+      summary.textContent = `${entries.length} ${entries.length === 1 ? 'skin' : 'skins'} found${batch.scan.usesManifest ? ' from batch.json' : ''}${entries.length ? ' - edit any missing hero or name before uploading.' : '.'}`;
+    }
+    updateBatchScanControls();
+  };
+
+  const batchWarningText = (warnings = []) => warnings.filter((warning) => (
+    !/^choose a hero$/i.test(warning) && !/^add a skin name$/i.test(warning)
+  ));
+
+  const renderBatchScan = () => {
+    const scan = batch.scan;
+    const wrap = $('#batchScanWrap');
+    const list = $('#batchEntries');
+    const warningsEl = $('#batchScanWarnings');
+    if (!scan || !wrap || !list) return;
+    wrap.hidden = false;
+    const warnings = scan.warnings || [];
+    if (warningsEl) {
+      warningsEl.hidden = !warnings.length;
+      warningsEl.innerHTML = warnings.length
+        ? `<ul>${warnings.map((warning) => `<li>${esc(warning)}</li>`).join('')}</ul>`
+        : '';
+    }
+    list.innerHTML = (scan.entries || []).map((entry, index) => {
+      const files = [entry.zipName || entry.zip, entry.v3105Name || entry['3105'], entry.coverName ? `cover ${entry.coverName}` : '']
+        .filter(Boolean)
+        .map(esc)
+        .join(' + ');
+      if (entry.mode === 'existing') {
+        const extra = batchWarningText(entry.warnings || []);
+        return `
+          <div class="batch-entry is-existing" data-batch-index="${index}">
+            <div class="batch-entry__top">
+              <span class="batch-badge is-ok">Catalog skin</span>
+              <strong>${esc(entry.heroName)} - ${esc(entry.name)}</strong>
+            </div>
+            <p class="batch-entry__note">${esc(entry.rarity || 'Skin')}${entry.release ? ` · ${esc(entry.release)}` : ''} · links attach to this existing skin.${entry.coverName ? ' Catalog art is kept.' : ''}</p>
+            <p class="batch-entry__files">${files}</p>
+            ${extra.length ? `<p class="batch-entry__warn" data-batch-warn>${esc(extra.join(' · '))}</p>` : ''}
+          </div>`;
+      }
+      const missing = !entry.hero || !String(entry.name || '').trim();
+      const extra = batchWarningText(entry.warnings || []);
+      const release = /^\d{4}-\d{2}/.test(entry.release || '') ? entry.release.slice(0, 7) : '';
+      return `
+        <div class="batch-entry${missing ? ' is-invalid' : ''}" data-batch-index="${index}">
+          <div class="batch-entry__top">
+            <span class="batch-badge ${entry.hero ? 'is-ok' : 'is-warn'}">New skin</span>
+            <span class="batch-entry__files">${files}</span>
+          </div>
+          <div class="batch-entry__fields">
+            <label class="admin-field">
+              <span>Hero</span>
+              <select class="admin-input" data-batch-field="hero">${heroOptionsHTML(entry.hero || '')}</select>
+            </label>
+            <label class="admin-field">
+              <span>Skin name</span>
+              <input class="admin-input" type="text" maxlength="80" data-batch-field="name" value="${esc(entry.name || '')}" placeholder="Skin name">
+            </label>
+            <label class="admin-field">
+              <span>Rarity</span>
+              <select class="admin-input" data-batch-field="rarity">${rarityOptionsHTML(entry.rarity || 'Skin')}</select>
+            </label>
+            <label class="admin-field">
+              <span>Release</span>
+              <input class="admin-input" type="month" data-batch-field="release" value="${esc(release)}">
+            </label>
+          </div>
+          ${extra.length ? `<p class="batch-entry__warn" data-batch-warn>${esc(extra.join(' · '))}</p>` : ''}
+        </div>`;
+    }).join('');
+    updateBatchReady();
+  };
+
+  const updateBatchEntry = (index, field, value) => {
+    const entry = batch.scan?.entries?.[index];
+    if (!entry || entry.mode === 'existing') return;
+    if (field === 'hero') {
+      const hero = state.cat?.heroes.find((h) => h.id === value);
+      entry.hero = hero ? hero.id : null;
+      entry.heroName = hero ? hero.name : '';
+      entry.warnings = (entry.warnings || []).filter((warning) => !/hero/i.test(warning));
+      if (hero) {
+        entry.pal = entry.pal || hero.pal || null;
+        entry.customId = batchCustomId(hero.id, entry.name || 'skin');
+      } else {
+        entry.customId = null;
+      }
+    } else if (field === 'name') {
+      entry.name = value;
+      entry.warnings = (entry.warnings || []).filter((warning) => !/name/i.test(warning));
+      entry.customId = entry.hero ? batchCustomId(entry.hero, value || 'skin') : null;
+    } else if (field === 'rarity') {
+      entry.rarity = value || 'Skin';
+    } else if (field === 'release') {
+      entry.release = value || null;
+    }
+    const row = document.querySelector(`.batch-entry[data-batch-index="${index}"]`);
+    if (row) {
+      const valid = Boolean(entry.hero && String(entry.name || '').trim());
+      row.classList.toggle('is-invalid', !valid);
+      const badge = row.querySelector('.batch-badge');
+      if (badge) badge.className = `batch-badge ${entry.hero ? 'is-ok' : 'is-warn'}`;
+      const warnEl = row.querySelector('[data-batch-warn]');
+      if (warnEl) {
+        const extra = batchWarningText(entry.warnings || []);
+        if (extra.length) warnEl.textContent = extra.join(' · ');
+        else warnEl.remove();
+      }
+    }
+    updateBatchReady();
+  };
+
+  const refreshBatchStatus = async ({ loadLatest = true } = {}) => {
+    if (!localToken()) { setBatchOffline(); return false; }
+    try {
+      const payload = await localFetch('/api/batch/status');
+      batch.online = true;
+      batch.status = payload;
+      const note = $('#batchLocalNote');
+      if (note) note.hidden = true;
+      renderBatchCredentials(payload.credentials || {});
+      const folderInput = $('#batchFolder');
+      if (folderInput && !folderInput.value && payload.hasDefaultFolder && payload.defaultFolder) {
+        folderInput.value = payload.defaultFolder;
+      }
+      ['#batchCredSave', '#batchCredClear', '#batchBrowse', '#batchScanBtn'].forEach((sel) => {
+        const el = $(sel);
+        if (el) el.disabled = false;
+      });
+      updateBatchScanControls();
+      if (loadLatest && !batch.job && payload.latestJobId) {
+        try {
+          const res = await localFetch(`/api/batch/jobs/${encodeURIComponent(payload.latestJobId)}`);
+          batch.job = res.job;
+          batch.appliedJobId = batchAppliedStore.has(res.job.id) ? res.job.id : '';
+          renderBatchJob();
+          if (batchActive(res.job)) startBatchPolling(res.job.id);
+        } catch (error) { /* old job is gone; ignore */ }
+      }
+      return true;
+    } catch (error) {
+      setBatchOffline(error.message);
+      return false;
+    }
+  };
+
+  const openBatch = async () => {
+    openDialog($('#batchDialog'));
+    if (!localToken()) { setBatchOffline(); return; }
+    await refreshBatchStatus();
+  };
+
+  const saveBatchCredentials = async () => {
+    const values = {
+      safelinkuToken: ($('#batchSlToken')?.value || '').trim(),
+      mediafireEmail: ($('#batchMfEmail')?.value || '').trim(),
+      mediafirePassword: ($('#batchMfPassword')?.value || '').trim(),
+      mediafireAppId: ($('#batchMfAppId')?.value || '').trim(),
+      mediafireApiKey: ($('#batchMfApiKey')?.value || '').trim(),
+    };
+    const payload = {};
+    Object.entries(values).forEach(([key, value]) => { if (value) payload[key] = value; });
+    if (!Object.keys(payload).length) { toast('Fill in the API fields you want to save'); return; }
+    const button = $('#batchCredSave');
+    if (button) { button.disabled = true; button.textContent = 'Saving...'; }
+    try {
+      const res = await localFetch('/api/batch/config', { method: 'POST', body: payload });
+      batch.status = { ...(batch.status || {}), credentials: res.credentials };
+      renderBatchCredentials(res.credentials || {});
+      ['#batchSlToken', '#batchMfPassword', '#batchMfApiKey'].forEach((sel) => {
+        const el = $(sel);
+        if (el) el.value = '';
+      });
+      const cred = res.credentials || {};
+      toast(cred.safelinku && cred.mediafire
+        ? 'API credentials saved encrypted for this Windows user'
+        : 'Saved - some API credentials are still missing');
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      if (button) { button.textContent = 'Save credentials'; button.disabled = !batch.online; }
+    }
+  };
+
+  const clearBatchCredentials = async () => {
+    if (!window.confirm('Forget the saved SafelinkU and MediaFire credentials on this PC?')) return;
+    const button = $('#batchCredClear');
+    if (button) button.disabled = true;
+    try {
+      const res = await localFetch('/api/batch/config', { method: 'POST', body: { clear: true } });
+      batch.status = { ...(batch.status || {}), credentials: res.credentials };
+      ['#batchSlToken', '#batchMfEmail', '#batchMfPassword', '#batchMfAppId', '#batchMfApiKey'].forEach((sel) => {
+        const el = $(sel);
+        if (el) el.value = '';
+      });
+      renderBatchCredentials(res.credentials || {});
+      toast('Saved API credentials removed');
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      if (button) button.disabled = !batch.online;
+    }
+  };
+
+  const runBatchScan = async () => {
+    const folder = ($('#batchFolder')?.value || '').trim();
+    if (!folder) { toast('Enter or browse to a folder with ZIP + 3105 files'); return; }
+    const button = $('#batchScanBtn');
+    if (button) { button.disabled = true; button.textContent = 'Scanning...'; }
+    try {
+      const payload = await localFetch('/api/batch/scan', { method: 'POST', body: { folder } });
+      batch.scan = payload;
+      renderBatchScan();
+      toast(`${payload.entries.length} ${payload.entries.length === 1 ? 'skin' : 'skins'} found`);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      if (button) { button.textContent = 'Scan folder'; button.disabled = !batch.online; }
+      updateBatchScanControls();
+    }
+  };
+
+  const browseBatchFolder = async () => {
+    const button = $('#batchBrowse');
+    if (button) button.disabled = true;
+    try {
+      const payload = await localFetch('/api/batch/pick-folder', { method: 'POST' });
+      if (!payload.cancelled && payload.path) {
+        const input = $('#batchFolder');
+        if (input) input.value = payload.path;
+        await runBatchScan();
+      }
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      if (button) button.disabled = !batch.online;
+    }
+  };
+
+  const startBatchJob = async () => {
+    if (!batch.scan || !(batch.scan.entries || []).length) { toast('Scan a folder first'); return; }
+    const entries = batch.scan.entries;
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index];
+      if (!entry.hero || !String(entry.name || '').trim()) {
+        toast(`Row ${index + 1}: choose a hero and skin name`);
+        const row = document.querySelector(`.batch-entry[data-batch-index="${index}"]`);
+        row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        row?.querySelector(entry.hero ? '[data-batch-field="name"]' : '[data-batch-field="hero"]')?.focus();
+        return;
+      }
+    }
+    const cred = batch.status?.credentials || {};
+    if (!cred.safelinku || !cred.mediafire) {
+      const details = $('#batchCredDetails');
+      if (details) details.open = true;
+      details?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      toast('Save SafelinkU and MediaFire API credentials first');
+      return;
+    }
+    const payloadEntries = entries.map((entry) => ({
+      key: entry.key,
+      mode: entry.mode,
+      targetId: entry.targetId || null,
+      customId: entry.mode === 'custom' ? entry.customId : null,
+      hero: entry.hero,
+      heroName: entry.heroName || '',
+      name: String(entry.name || '').trim(),
+      rarity: entry.rarity || 'Skin',
+      release: entry.release || null,
+      zip: entry.zip,
+      '3105': entry['3105'],
+      cover: entry.cover || null,
+    }));
+    const button = $('#batchStartBtn');
+    if (button) { button.disabled = true; button.textContent = 'Starting...'; }
+    try {
+      const res = await localFetch('/api/batch/jobs', {
+        method: 'POST',
+        body: { folder: batch.scan.folder, entries: payloadEntries },
+      });
+      batch.job = res.job;
+      batch.appliedJobId = '';
+      renderBatchJob();
+      startBatchPolling(res.job.id);
+      $('#batchProgressWrap')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      toast('Batch started - uploading to MediaFire and creating SafelinkU links');
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      if (button) button.innerHTML = '<svg class="ic"><use href="#icon-upload"/></svg>Upload &amp; create links';
+      updateBatchScanControls();
+    }
+  };
+
+  const startBatchPolling = (jobId) => {
+    window.clearTimeout(batch.pollTimer);
+    batch.pollErrors = 0;
+    const tick = async () => {
+      if (batch.pollBusy) {
+        batch.pollTimer = window.setTimeout(tick, 900);
+        return;
+      }
+      batch.pollBusy = true;
+      try {
+        const res = await localFetch(`/api/batch/jobs/${encodeURIComponent(jobId)}`);
+        batch.pollErrors = 0;
+        batch.job = res.job;
+        renderBatchJob();
+        if (batchActive(res.job)) {
+          batch.pollBusy = false;
+          batch.pollTimer = window.setTimeout(tick, 900);
+          return;
+        }
+        if (res.job.status === 'done') toast('Batch upload finished');
+        else if (res.job.status === 'failed') toast(res.job.error || 'Batch upload needs attention');
+        refreshBatchStatus({ loadLatest: false }).catch(() => {});
+      } catch (error) {
+        batch.pollErrors += 1;
+        if (batch.pollErrors > 5 || /not found/i.test(error.message)) {
+          batch.pollBusy = false;
+          toast(error.message);
+          return;
+        }
+        batch.pollBusy = false;
+        batch.pollTimer = window.setTimeout(tick, 2500);
+        return;
+      }
+      batch.pollBusy = false;
+    };
+    tick();
+  };
+
+  const renderBatchJob = () => {
+    const job = batch.job;
+    const wrap = $('#batchProgressWrap');
+    if (!job || !wrap) return;
+    wrap.hidden = false;
+    const entries = Array.isArray(job.entries) ? job.entries : [];
+    const total = entries.length;
+    const done = entries.filter((entry) => entry.status === 'done').length;
+    const failed = entries.filter((entry) => entry.status === 'failed').length;
+    const pending = entries.filter((entry) => entry.status === 'pending').length;
+    const running = entries.filter((entry) => entry.status === 'running').length;
+    const active = batchActive(job);
+
+    const badge = $('#batchJobBadge');
+    if (badge) {
+      const map = {
+        queued: ['Queued', ''],
+        running: ['Uploading', 'is-running'],
+        done: ['Complete', 'is-ok'],
+        failed: ['Needs attention', 'is-bad'],
+        interrupted: ['Interrupted', 'is-warn'],
+      };
+      const [label, cls] = map[job.status] || [String(job.status || 'Status'), ''];
+      badge.textContent = label;
+      badge.className = `batch-badge ${cls}`.trim();
+    }
+    const summary = $('#batchJobSummary');
+    if (summary) {
+      const bits = [`${done} of ${total} complete`];
+      if (failed) bits.push(`${failed} failed`);
+      if (pending) bits.push(`${pending} waiting`);
+      if (running) bits.push(`${running} running`);
+      summary.textContent = bits.join(' · ');
+    }
+    const bar = $('#batchProgressBar');
+    if (bar) {
+      const pct = total ? Math.round(((done + failed) / total) * 100) : 0;
+      bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    }
+    const errorEl = $('#batchJobError');
+    if (errorEl) {
+      errorEl.hidden = !job.error;
+      errorEl.textContent = job.error || '';
+    }
+    const list = $('#batchJobEntries');
+    if (list) {
+      list.innerHTML = entries.map((entry) => {
+        const status = entry.status || 'pending';
+        const title = `${entry.heroName || entry.hero || ''} ${entry.name || entry.key || ''}`.trim();
+        const detail = status === 'failed'
+          ? (entry.error || 'Upload failed')
+          : status === 'running'
+            ? (entry.stage || 'Working...')
+            : status === 'done'
+              ? 'MediaFire files uploaded and SafelinkU links created'
+              : 'Waiting to start';
+        const links = [];
+        if (status === 'done' && entry.links) {
+          ['zip', '3105'].forEach((kind) => {
+            const gate = entry.links?.[kind]?.gate;
+            if (/^https:\/\//i.test(gate || '')) {
+              links.push(`<a href="${esc(gate)}" target="_blank" rel="noopener noreferrer">${kind === 'zip' ? 'ZIP' : '3105'} link <svg class="ic"><use href="#icon-arrow-up-right"/></svg></a>`);
+            }
+          });
+        }
+        const mark = status === 'done' ? '&#10003;' : status === 'failed' ? '!' : '';
+        return `
+          <div class="batch-job is-${esc(status)}">
+            <span class="batch-job__dot" aria-hidden="true">${mark}</span>
+            <div class="batch-job__main">
+              <strong>${esc(title || 'Untitled skin')} <em class="batch-job__tag">${entry.mode === 'existing' ? 'Catalog' : 'New'}</em></strong>
+              <span>${esc(detail)}</span>
+            </div>
+            <div class="batch-job__links">${links.join('')}</div>
+          </div>`;
+      }).join('');
+    }
+    const retryBtn = $('#batchRetryBtn');
+    if (retryBtn) {
+      retryBtn.hidden = !(!active && (failed > 0 || pending > 0));
+      retryBtn.disabled = !batch.online;
+    }
+    const applyBtn = $('#batchApplyBtn');
+    if (applyBtn) {
+      const ready = entries.filter((entry) => entry.status === 'done' && entry.links && (entry.links.zip || entry.links['3105'])).length;
+      const applied = batch.appliedJobId === job.id;
+      applyBtn.hidden = !(!active && ready > 0);
+      applyBtn.disabled = applied || batch.applying || !batch.online;
+      applyBtn.textContent = applied ? 'Applied' : `Apply ${ready} ${ready === 1 ? 'result' : 'results'}`;
+    }
+    updateBatchScanControls();
+  };
+
+  const retryBatchJob = async () => {
+    const job = batch.job;
+    if (!job) return;
+    const button = $('#batchRetryBtn');
+    if (button) button.disabled = true;
+    try {
+      const res = await localFetch(`/api/batch/jobs/${encodeURIComponent(job.id)}/retry`, { method: 'POST' });
+      batch.job = res.job;
+      batch.appliedJobId = '';
+      batchAppliedStore.remove(res.job.id);
+      renderBatchJob();
+      startBatchPolling(res.job.id);
+      toast('Retrying unfinished uploads');
+    } catch (error) {
+      toast(error.message);
+      if (button) button.disabled = false;
+    }
+  };
+
+  const applyBatchResults = async () => {
+    const job = batch.job;
+    if (!job || batch.applying) return;
+    const doneEntries = (job.entries || []).filter((entry) => (
+      entry.status === 'done' && entry.links && (entry.links.zip || entry.links['3105'])
+    ));
+    if (!doneEntries.length) { toast('No completed uploads to apply'); return; }
+    const publishAfter = Boolean($('#batchPublishApply')?.checked);
+    if (publishAfter && !state.token && !state.folder) {
+      if (!ensureAuth()) return;
+      toast('Unlock or connect the folder first, then click Apply again');
+      return;
+    }
+    if (!state.cat) return;
+    batch.applying = true;
+    const applyBtn = $('#batchApplyBtn');
+    if (applyBtn) applyBtn.disabled = true;
+    const warnings = [];
+    let applied = 0;
+    try {
+      for (let index = 0; index < job.entries.length; index += 1) {
+        const entry = job.entries[index];
+        if (entry.status !== 'done') continue;
+        const links = normalizeSkinLinks({ zip: entry.links?.zip || {}, '3105': entry.links?.['3105'] || {} });
+        if (!links) continue;
+        const primaryUrl = links.zip?.url || links['3105']?.url || null;
+        const primaryGate = links.zip?.gate || links['3105']?.gate || null;
+
+        if (entry.mode === 'existing') {
+          const id = entry.targetId;
+          const skin = state.cat.skins.find((item) => item.id === id);
+          if (!id || !skin) {
+            warnings.push(`${entry.name || entry.key}: catalog skin not found`);
+            continue;
+          }
+          state.library.links[id] = links;
+          skin.file = primaryUrl;
+          skin.gate = primaryGate;
+          skin.links = links;
+          if (publishAfter) state.overrides[id] = true;
+          applied += 1;
+          continue;
+        }
+
+        const hero = state.cat.heroes.find((item) => item.id === entry.hero)
+          || state.cat.heroes.find((item) => item.name === entry.heroName);
+        if (!hero) {
+          warnings.push(`${entry.name || entry.key}: hero not found`);
+          continue;
+        }
+        const taken = new Set(state.cat.skins.map((item) => item.id));
+        let id = String(entry.customId || '').trim();
+        if (!/^custom-[a-z0-9-]{2,64}$/.test(id) || (taken.has(id) && !state.library.skins.some((item) => item.id === id))) {
+          const base = batchCustomId(hero.id, entry.name || entry.key || 'skin');
+          id = base;
+          let n = 2;
+          while (taken.has(id)) { id = `${base}-${n}`; n += 1; }
+        }
+        const rarity = entry.rarity || 'Skin';
+        const lib = state.library.skins.find((item) => item.id === id);
+        const catSkin = state.cat.skins.find((item) => item.id === id);
+        let img = lib?.img || catSkin?.img || hero.img || null;
+        const pal = lib?.pal || catSkin?.pal || entry.pal || hero.pal || null;
+
+        if (entry.cover && (state.token || state.folder)) {
+          try {
+            const raw = await localBlob(`/api/batch/jobs/${encodeURIComponent(job.id)}/cover/${index}`);
+            const blob = await toCoverBlob(raw);
+            if (state.token) {
+              img = `assets/art/custom/${id}.webp`;
+              await ghPut(img, blob, `feat: add ${hero.name} - ${entry.name || 'skin'} cover`);
+            } else if (state.folder) {
+              img = await writeImage(new File([blob], `${id}.webp`, { type: 'image/webp' }), id);
+            }
+          } catch (error) {
+            warnings.push(`${entry.name || entry.key}: cover not saved (${error.message})`);
+          }
+        } else if (entry.cover && !state.token && !state.folder) {
+          warnings.push(`${entry.name || entry.key}: cover skipped until admin is unlocked`);
+        }
+
+        const pub = publishAfter ? true : Boolean(lib ? lib.pub : (catSkin ? catSkin.pub : false));
+        const record = {
+          id,
+          hero: hero.id,
+          heroName: hero.name,
+          role: hero.roles?.[0] || null,
+          name: entry.name || 'Untitled skin',
+          rarity,
+          tier: tierFor(rarity),
+          release: entry.release || null,
+          img: img || hero.img || null,
+          pal: pal || hero.pal,
+          pub,
+          file: primaryUrl,
+          gate: primaryGate,
+          links,
+          custom: true,
+          addedAt: lib?.addedAt || catSkin?.addedAt || new Date().toISOString(),
+        };
+
+        if (catSkin) Object.assign(catSkin, record);
+        else state.cat.skins.unshift(record);
+        if (lib) Object.assign(lib, record);
+        else state.library.skins.push(record);
+        state.library.links[id] = links;
+        applied += 1;
+      }
+
+      if (!applied) {
+        toast(warnings[0] || 'Nothing could be applied');
+        return;
+      }
+      batch.appliedJobId = job.id;
+      updateStats();
+      render();
+      renderBatchJob();
+      if (publishAfter) {
+        const saved = await saveAll({ silent: true });
+        if (saved) {
+          batchAppliedStore.add(job.id);
+          toast(`Applied ${applied} ${applied === 1 ? 'skin' : 'skins'} and published${warnings.length ? ' - some covers were skipped' : ''}`);
+          const unfinished = (job.entries || []).some((entry) => entry.status !== 'done');
+          if (!unfinished) closeDialog($('#batchDialog'));
+        } else {
+          toast(`Applied ${applied} locally - publish failed, click Save to retry`);
+        }
+      } else {
+        toast(`Applied ${applied} ${applied === 1 ? 'skin' : 'skins'} - click Save to publish`);
+      }
+      if (warnings.length) console.warn('Batch apply warnings:', warnings);
+    } catch (error) {
+      toast(`Could not apply results: ${error.message}`);
+      updateStats();
+      render();
+    } finally {
+      batch.applying = false;
+      renderBatchJob();
+    }
+  };
+
   /* ---------- Boot ---------- */
   const load = async () => {
     const get = async (url) => {
@@ -1064,7 +1830,7 @@
       await restoreKey();
       setAuthUI();
       resetAddForm();
-      ['#saveBtn', '#copyBtn', '#addBtn'].forEach((sel) => $(sel)?.removeAttribute('disabled'));
+      ['#saveBtn', '#copyBtn', '#addBtn', '#batchBtn'].forEach((sel) => $(sel)?.removeAttribute('disabled'));
     } catch (error) {
       console.error('Admin catalog failed to load:', error);
       const list = $('#adminList');
@@ -1157,7 +1923,8 @@
     if (action === 'packed') {
       state.cat?.skins.forEach((skin) => {
         if (!linkFor(skin)) return;
-        if (effective(skin) === false) delete state.overrides[skin.id];
+        if (Boolean(skin.pub)) delete state.overrides[skin.id];
+        else state.overrides[skin.id] = true;
       });
       toast('All skins with a file linked are now published');
     } else if (action === 'hide') {
@@ -1204,6 +1971,26 @@
     openDialog($('#addDialog'));
     $('#addName')?.focus();
   });
+
+  $('#batchBtn')?.addEventListener('click', openBatch);
+  $('#batchCredSave')?.addEventListener('click', saveBatchCredentials);
+  $('#batchCredClear')?.addEventListener('click', clearBatchCredentials);
+  $('#batchBrowse')?.addEventListener('click', browseBatchFolder);
+  $('#batchScanBtn')?.addEventListener('click', runBatchScan);
+  $('#batchFolder')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); runBatchScan(); }
+  });
+  const onBatchEntryEdit = (event) => {
+    const field = event.target.closest('[data-batch-field]');
+    const row = event.target.closest('[data-batch-index]');
+    if (!field || !row) return;
+    updateBatchEntry(Number(row.dataset.batchIndex), field.dataset.batchField, field.value);
+  };
+  $('#batchEntries')?.addEventListener('input', onBatchEntryEdit);
+  $('#batchEntries')?.addEventListener('change', onBatchEntryEdit);
+  $('#batchStartBtn')?.addEventListener('click', startBatchJob);
+  $('#batchRetryBtn')?.addEventListener('click', retryBatchJob);
+  $('#batchApplyBtn')?.addEventListener('click', applyBatchResults);
 
   $('#lockBtn')?.addEventListener('click', () => {
     if (state.token) lock();
@@ -1296,7 +2083,7 @@
     if (!state.cat) return;
     const publishDirty = state.cat.skins.some(isChanged);
     const libraryDirty = libraryKey() !== state.savedLibrary;
-    if (publishDirty || libraryDirty) {
+    if (publishDirty || libraryDirty || batchActive(batch.job)) {
       event.preventDefault();
       event.returnValue = '';
     }

@@ -8,5 +8,11 @@ roblox-shorts/
 deepseek-4.1-flash.md
 .opencode/
 
+# Local batch uploader state (credentials, jobs, logs) and input files
+.jayscript-local/
+batch-upload/
+__pycache__/
+*.pyc
+
 # Logs
 *.log
