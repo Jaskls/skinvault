@@ -10,6 +10,7 @@ deepseek-4.1-flash.md
 
 # Local batch uploader state (credentials, jobs, logs) and input files
 .jayscript-local/
+.vercel/
 batch-upload/
 .wrangler/
 __pycache__/

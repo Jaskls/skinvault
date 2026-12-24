@@ -1,10 +1,11 @@
-"""Stage and deploy the public JayScript site to Cloudflare Pages.
+"""Stage and deploy the public JayScript site to Vercel.
 
 Only public files are copied into the staging folder:
-index.html, 404.html, robots.txt, _headers, _redirects, data/*.json,
-assets/css/style.css, assets/js/main.js, assets/js/theme-init.js,
-assets/art/**. Internal R2 fields are stripped from the public catalog.
-Admin files, tools, local state, docs, and package/pack files are never staged.
+index.html, privacy.html, terms.html, contact.html, 404.html, robots.txt,
+vercel.json, data/*.json, assets/css/style.css, assets/js/main.js,
+assets/js/theme-init.js, assets/js/rewarded-ads.js, assets/art/**.
+Internal R2 fields are stripped from the public catalog. Admin files, tools,
+local state, docs, and package/pack files are never staged.
 
 The local admin launcher calls ``deploy_public_site`` after publishing to
 GitHub. It can also be run directly:
@@ -38,10 +39,10 @@ LOCAL_DIR = batch_service.LOCAL_DIR
 DEPLOY_LOG = LOCAL_DIR / "deploy.log"
 
 PROJECT = "jayscript"
-PROD_URL = "https://jayscript.pages.dev/"
+PROD_URL = "https://jayscript.vercel.app/"
 RAW_BASE = "https://raw.githubusercontent.com/Jaskls/skinvault/main/"
 
-PUBLIC_ROOT_FILES = ("index.html", "privacy.html", "terms.html", "contact.html", "404.html", "robots.txt", "_headers", "_redirects")
+PUBLIC_ROOT_FILES = ("index.html", "privacy.html", "terms.html", "contact.html", "404.html", "robots.txt", "vercel.json")
 PUBLIC_LEGAL_FILES = ("privacy.html", "terms.html", "contact.html")
 CONTACT_PLACEHOLDER = "YOUR_EMAIL@example.com"
 PUBLIC_DATA_FILES = ("catalog.json", "custom-skins.json", "availability.json")
@@ -63,34 +64,6 @@ def _tail(text: str, limit: int = 700) -> str:
     lines = [line.strip() for line in _clean_output(text).splitlines() if line.strip()]
     joined = "\n".join(lines)
     return joined[-limit:]
-
-
-def _sync_wrangler_auth() -> None:
-    """Mirror the Wrangler login into the legacy config path when needed.
-
-    Wrangler switches to ``~/.wrangler/config/default.toml`` as soon as the
-    ``~/.wrangler`` directory exists (for logs/tmp), even if the OAuth config
-    was saved under ``%APPDATA%/xdg.config/.wrangler``. Keeping the newest
-    login in both places makes non-interactive deploys from the launcher work.
-    """
-    legacy = Path.home() / ".wrangler" / "config" / "default.toml"
-    candidates = [legacy]
-    appdata = os.environ.get("APPDATA", "")
-    if appdata:
-        candidates.append(
-            Path(appdata) / "xdg.config" / ".wrangler" / "config" / "default.toml"
-        )
-    existing = [path for path in candidates if path.is_file()]
-    if not existing:
-        return
-    newest = max(existing, key=lambda path: path.stat().st_mtime)
-    if newest == legacy:
-        return
-    try:
-        legacy.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(newest, legacy)
-    except OSError:
-        pass
 
 
 def _run(cmd, timeout, env=None):
@@ -265,65 +238,58 @@ def _fetch_asset(rel: str, destinations: list[Path]) -> int:
     raise batch_service.ServiceError(f"Could not fetch {rel} from GitHub: {last_error}")
 
 
-def _wrangler_usable(js: Path) -> bool:
-    try:
-        package = js.parent.parent
-    except Exception:  # noqa: BLE001
-        return False
-    roots = [package, package.parent, package / "node_modules"]
-    for root in roots:
-        if (root / "@cloudflare" / "workerd-windows-64").is_dir():
-            return True
-        if (root / "workerd" / "bin" / "workerd.exe").is_file():
-            return True
-    return False
-
-
-def _wrangler_command() -> list[str]:
-    override = os.environ.get("JAYSCRIPT_WRANGLER", "").strip()
+def _vercel_command() -> list[str]:
+    override = os.environ.get("JAYSCRIPT_VERCEL", "").strip()
     if override:
         if Path(override).suffix.lower() == ".js":
             node = shutil.which("node") or shutil.which("node.exe") or "node"
             return [node, override]
         return [override]
 
-    node = shutil.which("node") or shutil.which("node.exe")
-    if not node:
+    if not (shutil.which("node") or shutil.which("node.exe")):
         raise batch_service.ServiceError(
-            "Node.js is required to deploy the live site. Install Node.js or set JAYSCRIPT_WRANGLER."
+            "Node.js is required to deploy the live site. Install Node.js or set JAYSCRIPT_VERCEL."
         )
-
-    candidates: list[Path] = []
-    appdata = os.environ.get("APPDATA", "")
-    localappdata = os.environ.get("LOCALAPPDATA", "")
-
-    if appdata:
-        global_js = Path(appdata) / "npm" / "node_modules" / "wrangler" / "bin" / "wrangler.js"
-        if global_js.is_file() and _wrangler_usable(global_js):
-            candidates.append(global_js)
-
-    npx_root = Path(localappdata) / "npm-cache" / "_npx" if localappdata else None
-    if npx_root and npx_root.is_dir():
-        children = sorted(
-            npx_root.iterdir(),
-            key=lambda item: item.stat().st_mtime if item.exists() else 0,
-            reverse=True,
-        )
-        for child in children:
-            js = child / "node_modules" / "wrangler" / "bin" / "wrangler.js"
-            if js.is_file() and _wrangler_usable(js):
-                candidates.append(js)
-
-    if candidates:
-        return [node, str(candidates[0])]
 
     npx = shutil.which("npx.cmd") or shutil.which("npx")
     if not npx:
         raise batch_service.ServiceError(
-            "Wrangler is not installed. Run npx wrangler login once, then try Save again."
+            "npx is required to deploy the live site. Install Node.js/npm or set JAYSCRIPT_VERCEL."
         )
     comspec = os.environ.get("ComSpec") or "cmd.exe"
-    return [comspec, "/c", npx, "--yes", "wrangler@3.114.17"]
+    return [comspec, "/c", npx, "--yes", "vercel@69.10.0"]
+
+
+def _deployment_url(stdout: str, output: str) -> str:
+    parsed = {}
+    for candidate in (stdout.strip(), output.strip()):
+        if not candidate:
+            continue
+        try:
+            value = json.loads(candidate)
+        except Exception:
+            continue
+        if isinstance(value, dict):
+            parsed = value
+            break
+
+    deployment_url = ""
+    for key in ("url", "deploymentUrl", "deployment_url"):
+        value = parsed.get(key)
+        if isinstance(value, str) and value.strip():
+            deployment_url = value.strip()
+            break
+    if not deployment_url and isinstance(parsed.get("deployment"), dict):
+        value = parsed["deployment"].get("url")
+        if isinstance(value, str) and value.strip():
+            deployment_url = value.strip()
+    if not deployment_url:
+        match = re.search(r"https://[a-z0-9.-]+\.vercel\.app\b", output)
+        if match:
+            deployment_url = match.group(0)
+    if deployment_url and not deployment_url.startswith(("http://", "https://")):
+        deployment_url = "https://" + deployment_url.lstrip("/")
+    return deployment_url
 
 
 def deploy_public_site(payload=None, *, sync_git: bool = True) -> dict:
@@ -377,38 +343,43 @@ def deploy_public_site(payload=None, *, sync_git: bool = True) -> dict:
                 _fetch_asset(rel, [stage_file, local_file])
                 fetched += 1
 
-        _sync_wrangler_auth()
-        cmd = _wrangler_command() + [
-            "pages", "deploy", str(stage),
-            "--project-name", PROJECT,
-            "--branch", "main",
-            "--commit-dirty=true",
+        cmd = _vercel_command() + [
+            "deploy", str(stage),
+            "--prod",
+            "--project", PROJECT,
+            "--create-if-missing",
+            "--yes",
+            "--json",
         ]
         try:
             proc = _run(
                 cmd,
                 timeout=DEPLOY_TIMEOUT,
                 env={
-                    "WRANGLER_SEND_METRICS": "false",
-                    "WRANGLER_HIDE_BANNER": "true",
                     "NO_COLOR": "1",
+                    "VERCEL_TELEMETRY_DISABLED": "1",
                 },
             )
         except subprocess.TimeoutExpired:
-            output = "wrangler timed out"
+            output = "vercel timed out"
             raise batch_service.ServiceError(
-                "Cloudflare deploy timed out. Check your connection and click Save to retry."
+                "Vercel deploy timed out. Check your connection and click Save to retry."
             ) from None
 
+        raw_stdout = proc.stdout or ""
         output = _clean_output(((proc.stdout or "") + "\n" + (proc.stderr or "")).strip())
         if proc.returncode != 0:
             tail = _tail(output)
+            lowered = output.lower()
+            if "no existing credentials" in lowered or "not logged in" in lowered or "vercel login" in lowered:
+                raise batch_service.ServiceError(
+                    "Vercel is not logged in on this PC. Run `npx vercel@69.10.0 login` once, then try Save again."
+                )
             raise batch_service.ServiceError(
-                f"Cloudflare deploy failed: {tail or 'wrangler exited with an error'}"
+                f"Vercel deploy failed: {tail or 'vercel exited with an error'}"
             )
 
-        match = re.search(r"https://([a-z0-9-]+)\.jayscript\.pages\.dev", output)
-        deployment_url = match.group(0) if match else ""
+        deployment_url = _deployment_url(raw_stdout, output)
         result = {
             "url": PROD_URL,
             "deploymentUrl": deployment_url,

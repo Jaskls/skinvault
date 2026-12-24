@@ -2,7 +2,7 @@
 
 A fast, dependency-free homepage for browsing Mobile Legends: Bang Bang skins, with local artwork, per-image color theming, Safelinku-gated downloads, and a local-only skin manager.
 
-**Live:** https://jayscript.pages.dev/
+**Live:** https://jayscript.vercel.app/
 
 ## What's inside
 
@@ -43,9 +43,10 @@ mobile-preview.html            # Local mobile preview UI (never deployed)
 tools/batch_service.py         # Cloud-link batch runner + SafelinkU client
 tools/cloud_downloads.py       # DPAPI signing key store + HMAC URL signer + checks
 tools/build_cloud_manifest.py  # Builds cloudflare/jayscript-downloads/manifest.json
-tools/site_deploy.py           # Public-only staging + Cloudflare Pages deploy
+tools/site_deploy.py           # Public-only staging + Vercel deploy
 tools/build_catalog.py         # Rebuild data/catalog.json from catalog + image manifest
-_headers, _redirects, 404.html # Cloudflare Pages security/404 config
+vercel.json, 404.html          # Vercel security headers + custom 404
+.vercelignore                  # Extra guard against uploading private files from repo root
 robots.txt                     # Blocks admin paths from crawlers
 ```
 
@@ -62,7 +63,7 @@ python tools/admin_launcher.pyw
 # or double-click the JayScript Admin shortcut on the Desktop
 ```
 
-The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.pages.dev/ in a new tab. Launching it again reuses the running instance.
+The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.vercel.app/ in a new tab. Launching it again reuses the running instance.
 
 ## Mobile preview
 
@@ -102,7 +103,7 @@ The token is sent only to `api.github.com`; it is never written into the project
 - **Unguessable signed URLs:** every ZIP/3105 download requires `HMAC-SHA256(secret, "v1|<skin-id>|<kind>")`. The 32-byte secret exists only as the Worker secret `DOWNLOAD_SIGNING_KEY` and in the DPAPI-encrypted local file `.jayscript-local/cloud-downloads.bin`. Signed URLs are generated locally only when creating SafelinkU links and are never saved to git, `data/`, or the job result.
 - **No catalogue or directory:** the Worker has no listing endpoint, no health endpoint, no CORS headers, no public R2 URL, and returns a plain **404** for invalid signatures, unknown skins, or missing paths. `Cache-Control: private, no-store`, `Content-Security-Policy: default-src 'none'; sandbox`, `X-Download-Options: noopen`, `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, and cross-origin isolation headers are sent.
 - **Download abuse guard:** the Worker uses a per-IP Cloudflare rate limit (`60` requests per minute) so a scraped or leaked signed URL cannot be hammered across the whole catalog. Legitimate downloads use 1–2 requests per file.
-- **Private buckets verified:** both `jaycole-skins` and `jayscript-extra` have R2 public (`r2.dev`) access disabled and no public custom domains. The public site bundles only artwork and gate links; package files are never staged or served by Pages.
+- **Private buckets verified:** both `jaycole-skins` and `jayscript-extra` have R2 public (`r2.dev`) access disabled and no public custom domains. The public site bundles only artwork and gate links; package files are never staged or served publicly.
 - **Hardened public site:** strict CSP without inline script execution (`theme-init.js` replaces the inline theme bootstrap), tightened `img-src` (no arbitrary HTTPS), HSTS, COOP/CORP, `X-Permitted-Cross-Domain-Policies: none`, and `assets/packs/` is no longer deployable. Internal catalog fields (`r2`, `size`, `version`, `publishedAt`) are stripped when staging `data/catalog.json`.
 - **No bulk scrape from this layer:** an attacker cannot enumerate the manifest or generate a valid URL for another skin. Someone who completes a gate can still download (or re-share) that one file — that is inherent to a public download gate, so files cannot be made unshareable once downloaded; the goal is preventing gate bypass, direct R2 access, and catalog-wide scraping.
 - **Injector untouched:** the existing Jaycole injector Worker remains exactly as it was because other apps rely on it; this repository does not link to it or publish its endpoints.
@@ -144,7 +145,7 @@ When enabled and a visitor clicks **Download ZIP file** or **Download 3105 file*
 To connect a network later:
 
 1. Implement the adapter in `assets/js/rewarded-ads.js` (replace `defaultProvider`, returning `{ status: 'completed' | 'closed' | 'unavailable' | 'error' }` from the network's completion callback).
-2. Set `CONFIG.enabled = true` and add only that network's required origins to `_headers` CSP (keep `script-src 'self'` and avoid `unsafe-inline` for scripts).
+2. Set `CONFIG.enabled = true` and add only that network's required origins to the `vercel.json` CSP (keep `script-src 'self'` and avoid `unsafe-inline` for scripts).
 3. Load the network's script from `index.html` if required, then test locally on `127.0.0.1` using `window.JayScriptRewardedAdsTest` (localhost-only hook; not exposed on the live site) for completed, closed-early, no-fill, error, focus-trap and mobile flows.
 
 ## Cloud link batches (SafelinkU → admin)
@@ -188,7 +189,7 @@ Press **Save credentials**. The SafelinkU token is encrypted with Windows DPAPI 
 2. Review the detected skins. All rows should show **Catalog skin**.
 3. Click **Create cloud links**. The launcher signs the private ZIP/3105 URLs locally, creates two SafelinkU links per skin (aliases like `js-<slug>-zip` / `js-<slug>-3105`), and keeps only the gate URLs in the job. Progress is shown per skin; **Retry failed** resumes and skips gates already created.
 4. When finished, click **Apply results**. Only the SafelinkU gate URLs are added to `data/custom-skins.json`; existing catalog skins are published via `data/availability.json`.
-5. With **Publish after applying** checked, results are committed immediately via your unlocked admin token (or written to the connected folder). When admin is open from the JayScript Admin shortcut, the launcher then deploys the public site to Cloudflare Pages automatically. You can also untick it and press **Save** later.
+5. With **Publish after applying** checked, results are committed immediately via your unlocked admin token (or written to the connected folder). When admin is open from the JayScript Admin shortcut, the launcher then deploys the public site to Vercel automatically. You can also untick it and press **Save** later.
 
 Notes:
 
@@ -211,7 +212,7 @@ To change links on an existing skin, press **Edit links / Attach links** on its 
 - Toggling a skin's switch changes `data/availability.json` (catalog skins start with `pub: false`; overrides set them live/hidden). **Unsaved** only counts changes that differ from what you last saved.
 - **Publish linked** publishes every skin that has a ZIP or 3105 link attached.
 - When unlocked with GitHub, only changed JSON files are committed; new covers are committed before the JSON. With a connected folder, files are written directly into the project.
-- When admin is opened from the **JayScript Admin** desktop shortcut (or `tools/admin_launcher.pyw`), saving also runs the local deploy API: it fast-forwards local `main` from GitHub, stages only public files, and deploys Cloudflare Pages project `jayscript`. If the local deploy fails, admin warns you and the next **Save library** retries it.
+- When admin is opened from the **JayScript Admin** desktop shortcut (or `tools/admin_launcher.pyw`), saving also runs the local deploy API: it fast-forwards local `main` from GitHub, stages only public files, and deploys Vercel project `jayscript`. If the local deploy fails, admin warns you and the next **Save library** retries it.
 - The public site reads links from `data/custom-skins.json` (works for both catalog and custom skin ids) and availability overrides from `data/availability.json`. `downloadsEnabled` stays `false`. Published skins with download links are sorted first in the skin list and featured first in the homepage carousel.
 
 ## Run locally
@@ -222,15 +223,17 @@ python -m http.server 4173
 
 Open `http://127.0.0.1:4173/` for the public homepage. For the manager and cloud links batch, always use `python tools/admin_launcher.pyw` (or the desktop shortcut) instead.
 
-## Deploying the public site (Cloudflare Pages)
+## Deploying the public site (Vercel)
 
-The public site is hosted on Cloudflare Pages project `jayscript` at https://jayscript.pages.dev/. Publishing from admin normally deploys it automatically through the local launcher. You can also run the public-only deploy manually:
+The public site is hosted on Vercel project `jayscript` at https://jayscript.vercel.app/. Publishing from admin normally deploys it automatically through the local launcher. You can also run the public-only deploy manually:
 
 ```bash
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `privacy.html`, `terms.html`, `contact.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, `assets/js/rewarded-ads.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `privacy.html`, `terms.html`, `contact.html`, `404.html`, `robots.txt`, `vercel.json`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, `assets/js/rewarded-ads.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with the Vercel CLI (`npx vercel@69.10.0 deploy <staged> --prod --project jayscript --create-if-missing --yes --json`).
+
+One-time setup on this PC: run `npx vercel@69.10.0 login` (or set `VERCEL_TOKEN` in the environment) so `site_deploy.py` and the local admin launcher can deploy non-interactively. The security headers live in `vercel.json`; `.vercelignore` is a second guard in case the repo root is ever deployed directly, though normal deploys only upload the staged folder. Vercel's free Hobby plan is for personal, non-commercial use; an ad-supported site may require Vercel Pro.
 
 The legal pages must use a real public contact email. `site_deploy.py` refuses to stage the site while the placeholder `YOUR_EMAIL@example.com` remains in `privacy.html`, `terms.html`, or `contact.html`. Replace it in all three files (and update the `TODO(contact-email)` comments) before deploying; once an ad network is approved, add its `ads.txt` entry when required. The legal pages are linked from the footer on every public page.
 

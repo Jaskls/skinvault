@@ -3,7 +3,7 @@
 Serves the current public homepage inside a phone-sized frame on 127.0.0.1.
 Only public files are reachable (index.html, public data, css/js/art,
 and ``mobile-preview.html``); admin files, tools, packs, and local state
-are never served. Nothing here is deployed to Cloudflare Pages.
+are never served. Nothing here is deployed to Vercel.
 
 Usage:
     python tools/mobile_preview.py

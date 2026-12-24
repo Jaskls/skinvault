@@ -1,0 +1,19 @@
+# Defense in depth if the repository root is ever deployed directly to Vercel.
+# Normal deploys use tools/site_deploy.py, which stages only public files.
+admin.html
+assets/js/admin.js
+assets/css/admin.css
+assets/packs/
+tools/
+cloudflare/
+.jayscript-local/
+.wrangler/
+.vercel/
+batch-upload/
+__pycache__/
+*.pyc
+*.log
+mobile-preview.html
+README.md
+.git/
+.gitignore
