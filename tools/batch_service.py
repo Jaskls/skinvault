@@ -1,8 +1,10 @@
-"""Local batch upload service for the JayScript admin.
+"""Local batch service for the JayScript admin.
 
-Uploads ZIP + 3105 pairs to MediaFire, creates SafelinkU gate links, and
-returns results that the local admin can apply and publish. Credentials are
-stored encrypted for the current Windows user (DPAPI) in .jayscript-local/.
+Signs private Cloudflare download URLs for skins already stored in the private
+cloud library, creates SafelinkU gate links for ZIP and 3105, and returns
+results that the local admin can apply and publish. Only the SafelinkU API
+token is stored in the encrypted credential file; the cloud signing key lives
+in its own DPAPI-protected file. Both stay under .jayscript-local/.
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ from datetime import datetime, timezone
 from http.client import HTTPException
 from pathlib import Path
 from urllib import error, parse, request
+
+import cloud_downloads
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_DIR = ROOT / ".jayscript-local"
@@ -209,6 +213,7 @@ class CredentialStore:
         data = self.load()
         return {
             "safelinku": bool(data.get("safelinkuToken")),
+            "cloudKey": cloud_downloads.DEFAULT_KEYSTORE.exists(),
             "mediafire": all(
                 data.get(k)
                 for k in ("mediafireEmail", "mediafirePassword", "mediafireAppId", "mediafireApiKey")
@@ -1383,10 +1388,14 @@ class BatchManager:
             raise ServiceError("No skins to upload")
         if len(raw_entries) > MAX_SCAN_ENTRIES:
             raise ServiceError(f"Too many skins in one batch (max {MAX_SCAN_ENTRIES})")
-        if self.credentials.status()["safelinku"] is False or self.credentials.status()["mediafire"] is False:
-            raise ServiceError("Save SafelinkU and MediaFire API credentials first")
+        if not self.credentials.status()["safelinku"]:
+            raise ServiceError("Save your SafelinkU API token first")
+        if not self.credentials.status()["cloudKey"]:
+            raise ServiceError("Cloud download signing key is missing on this PC. Run the cloud setup first.")
 
         catalog = _load_catalog()
+        cloud_manifest = cloud_downloads.load_manifest()
+        cloud_items = cloud_manifest.get("items") or {}
         index = CatalogIndex(catalog)
         taken = set()
         entries = []
@@ -1421,6 +1430,11 @@ class BatchManager:
                 skin = index.skin_by_id.get(requested_target)
                 if not skin:
                     raise ServiceError(f"Entry {position}: catalog skin not found")
+                if skin["id"] not in cloud_items:
+                    raise ServiceError(
+                        f"Entry {position}: {skin.get('heroName')} - {skin.get('name')} "
+                        "is not in the cloud download library yet"
+                    )
                 hero = index.hero_by_id.get(skin.get("hero")) or index.find_hero(skin.get("heroName") or "")
                 entry = {
                     "mode": "existing",
@@ -1436,36 +1450,10 @@ class BatchManager:
                     "pal": skin.get("pal") or (hero or {}).get("pal"),
                 }
             else:
-                hero = index.find_hero(str(raw.get("hero") or ""))
-                if not hero:
-                    raise ServiceError(f"Entry {position}: choose a hero")
-                name = str(raw.get("name") or "").strip()[:80]
-                if not name:
-                    raise ServiceError(f"Entry {position}: skin name is required")
-                rarity = str(raw.get("rarity") or "Skin").strip()[:40] or "Skin"
-                release = _clean_release(raw.get("release"))
-                custom_id = str(raw.get("customId") or "").strip()
-                if (
-                    not re.fullmatch(r"custom-[a-z0-9-]{2,64}", custom_id)
-                    or custom_id in index.skin_by_id
-                    or custom_id in taken
-                ):
-                    custom_id = index.make_custom_id(hero["id"], name, taken)
-                else:
-                    taken.add(custom_id)
-                entry = {
-                    "mode": "custom",
-                    "targetId": None,
-                    "customId": custom_id,
-                    "hero": hero["id"],
-                    "heroName": hero.get("name") or hero["id"],
-                    "name": name,
-                    "rarity": rarity,
-                    "tier": None if rarity == "Skin" else re.sub(r"[^a-z0-9]+", "", rarity.lower()) or None,
-                    "release": release,
-                    "img": None,
-                    "pal": hero.get("pal") or None,
-                }
+                raise ServiceError(
+                    f"Entry {position}: cloud download links are only available for catalog skins "
+                    "already stored in the cloud library"
+                )
 
             key_base = slugify(str(raw.get("key") or raw.get("slug") or entry["name"] or "skin"), 48)
             key = key_base
@@ -1530,30 +1518,52 @@ class BatchManager:
         try:
             job = self.load_job(job_id)
             creds = self.credentials.load()
-            if not all(creds.get(k) for k in CRED_FIELDS):
-                self._set_job(job_id, {"status": "failed", "error": "Save SafelinkU and MediaFire API credentials first."})
+            if not creds.get("safelinkuToken") or not cloud_downloads.DEFAULT_KEYSTORE.exists():
+                msg = (
+                    "Save your SafelinkU API token first."
+                    if not creds.get("safelinkuToken")
+                    else "Cloud download signing key is missing on this PC. Run the cloud setup first."
+                )
+                self._set_job(job_id, {"status": "failed", "error": msg})
                 for i, entry in enumerate(job["entries"]):
                     if entry.get("status") == "pending":
                         self._update_entry(job_id, i, {"status": "failed", "error": "Credentials missing"})
                 return
             self._set_job(job_id, {"status": "running", "error": None})
+
             try:
-                mf = MediaFireClient(
-                    creds["mediafireEmail"],
-                    creds["mediafirePassword"],
-                    creds["mediafireAppId"],
-                    creds["mediafireApiKey"],
-                )
-                mf.login()
-            except FatalServiceError as exc:
-                self._set_job(job_id, {"status": "failed", "error": str(exc)})
-                return
-            except ServiceError as exc:
+                manifest = cloud_downloads.load_manifest()
+                key_bytes = cloud_downloads.DEFAULT_KEYSTORE.load_bytes()
+            except Exception as exc:  # noqa: BLE001
                 self._set_job(job_id, {"status": "failed", "error": str(exc)})
                 return
 
+            # Fail before creating any SafelinkU links if the gateway or signing
+            # key is misconfigured.
+            incomplete = [entry for entry in job["entries"] if entry.get("status") != "done"]
+            if incomplete:
+                first_id = str(incomplete[0].get("targetId") or "")
+                try:
+                    if not first_id or not cloud_downloads.has_asset(first_id, manifest):
+                        raise ServiceError("Cloud package not found for the first skin in this batch")
+                    for kind in ("zip", "3105"):
+                        test_url = cloud_downloads.signed_url(
+                            first_id, kind, key_bytes=key_bytes, manifest=manifest
+                        )
+                        status, _length = cloud_downloads.check_url(test_url)
+                        if status != 200:
+                            raise ServiceError(
+                                f"Cloud download gateway returned HTTP {status} for {kind}. "
+                                "Check the download Worker before creating links."
+                            )
+                except Exception as exc:  # noqa: BLE001
+                    message = str(exc) if isinstance(exc, (ServiceError, cloud_downloads.CloudDownloadError)) else (
+                        f"Could not reach the cloud download gateway: {exc}"
+                    )
+                    self._set_job(job_id, {"status": "failed", "error": message})
+                    return
+
             sl = SafelinkuClient(creds["safelinkuToken"])
-            root = Path(job["folder"])
             fatal_error = None
             job = self.load_job(job_id)
 
@@ -1562,44 +1572,25 @@ class BatchManager:
                     continue
                 self._update_entry(job_id, index, {"status": "running", "stage": "Starting", "error": None})
                 try:
+                    target_id = str(entry.get("targetId") or "")
+                    if entry.get("mode") != "existing" or not cloud_downloads.has_asset(target_id, manifest):
+                        raise ServiceError("Cloud package not found for this skin")
                     links = entry.setdefault("links", {})
-                    media = entry.setdefault("mediafire", {})
-                    upload_stem = entry.get("slug") or entry["key"]
                     for kind in ("zip", "3105"):
                         label = "ZIP" if kind == "zip" else "3105"
-                        existing = media.get(kind) if isinstance(media.get(kind), dict) else {}
-                        url = str(existing.get("url") or "")
-                        if not url:
-                            self._update_entry(job_id, index, {"stage": f"Uploading {label} to MediaFire"})
-                            temp_zip = None
-                            try:
-                                if kind == "zip" and entry.get("autoZip"):
-                                    source = _safe_rel_file(root, entry.get("3105"))
-                                    staging = LOCAL_DIR / "staging"
-                                    staging.mkdir(parents=True, exist_ok=True)
-                                    temp_zip = staging / f"{job_id}-{index:03d}-{upload_stem}.zip"
-                                    _write_stored_zip(source, f"{upload_stem}.3105", temp_zip)
-                                    file_path = temp_zip
-                                else:
-                                    rel = entry.get(kind)
-                                    file_path = _safe_rel_file(root, rel)
-                                upload_name = f"{upload_stem}.{kind}"
-                                uploaded = mf.upload_file(file_path, upload_name)
-                            finally:
-                                if temp_zip is not None:
-                                    try:
-                                        temp_zip.unlink(missing_ok=True)
-                                    except OSError:
-                                        pass
-                            media[kind] = uploaded
-                            url = uploaded["url"]
-                            self._update_entry(job_id, index, {"mediafire": media})
                         gate_entry = links.get(kind) if isinstance(links.get(kind), dict) else {}
                         gate = str(gate_entry.get("gate") or "")
                         if not gate:
                             self._update_entry(job_id, index, {"stage": f"Creating SafelinkU link for {label}"})
-                            gate = sl.create_link(url, _alias_for(entry.get("slug") or entry["key"], kind))
-                            links[kind] = {"url": url, "gate": gate}
+                            target_url = cloud_downloads.signed_url(
+                                target_id, kind, key_bytes=key_bytes, manifest=manifest
+                            )
+                            gate = sl.create_link(
+                                target_url, _alias_for(entry.get("slug") or entry["key"], kind)
+                            )
+                            # Only the public gate URL is kept in the job/public data.
+                            # The signed destination URL stays ephemeral.
+                            links[kind] = {"gate": gate}
                             self._update_entry(job_id, index, {"links": links})
                     self._update_entry(job_id, index, {"status": "done", "stage": "Done", "error": None})
                 except FatalServiceError as exc:
@@ -1648,8 +1639,8 @@ class BatchManager:
                 raise ServiceError("Another batch job is still running. Wait for it to finish first.")
             job = self.load_job(job_id)
             creds_status = self.credentials.status()
-            if not creds_status["safelinku"] or not creds_status["mediafire"]:
-                raise ServiceError("Save SafelinkU and MediaFire API credentials first")
+            if not creds_status["safelinku"] or not creds_status["cloudKey"]:
+                raise ServiceError("Save your SafelinkU API token first")
             incomplete = False
             for entry in job["entries"]:
                 if entry.get("status") != "done":

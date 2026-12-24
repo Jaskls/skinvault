@@ -1,0 +1,27 @@
+# JayScript private download gateway.
+#
+# Separate Worker from the Jaycole injector runtime. It only reads packages
+# from the existing `jaycole-skins` bucket (plus a small `jayscript-extra`
+# bucket for packages not yet in the injector bucket) and never writes to R2.
+#
+# Deploy:
+#   wrangler deploy --config cloudflare/jayscript-downloads/wrangler.toml
+#
+# Required secret (set once, never commit):
+#   wrangler secret put DOWNLOAD_SIGNING_KEY --config cloudflare/jayscript-downloads/wrangler.toml
+
+name = "jayscript-downloads"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "SKINS"
+bucket_name = "jaycole-skins"
+
+[[r2_buckets]]
+binding = "EXTRA"
+bucket_name = "jayscript-extra"
+
+[observability]
+enabled = true

@@ -7,11 +7,12 @@ A fast, dependency-free homepage for browsing Mobile Legends: Bang Bang skins, w
 ## What's inside
 
 - **133 heroes / 1,096 skins** from the MLBB catalog, sorted newest first
-- Local artwork in `assets/art/` — no cloud bucket or Cloudflare/R2 connection at runtime
+- Local artwork in `assets/art/` — the public site does not connect to R2 or any cloud bucket
 - Featured carousel, role and rarity filters, hero view, instant search, favorites, light/dark theme
-- Every skin starts hidden/unavailable until you attach **ZIP** and **3105** download links
+- Every skin starts hidden/unavailable until it has **ZIP** and **3105** SafelinkU links
 - Each published skin offers two buttons: **Download ZIP file** and **Download 3105 file**
-- Local **skin manager** (`admin.html`) with manual link editing and a **Batch upload** tool for MediaFire + SafelinkU
+- Local **skin manager** (`admin.html`) with manual link editing and a **Cloud links** batch tool for SafelinkU
+- Private Cloudflare Worker (`jayscript-downloads`) that streams the existing R2 packages after the SafelinkU gate, without changing the Jaycole injector Worker or its bucket
 
 ## Structure
 
@@ -20,14 +21,20 @@ index.html                     # Homepage
 admin.html                     # Local-only skin manager (noindex; never deploy publicly)
 data/catalog.json              # Generated catalog: heroes, skins, palettes, art paths
 data/availability.json         # Publish overrides (catalog skins are hidden by default)
-data/custom-skins.json         # Custom skins + links for every skin
+data/custom-skins.json         # Custom skins + public SafelinkU links for every skin
 assets/art/                    # Local artwork: heroes/, skins/, featured/, custom/
 assets/css/style.css           # Public design tokens + components
 assets/css/admin.css           # Admin page layout
 assets/js/main.js              # Public rendering, filters, search, favorites, downloads
-assets/js/admin.js             # Admin publish toggles, link editor, batch upload UI
+assets/js/admin.js             # Admin publish toggles, link editor, Cloud links UI
+cloudflare/jayscript-downloads/
+  wrangler.toml                # Separate read-only download Worker config
+  worker.js                    # Signed downloads + on-the-fly stored ZIP streaming
+  manifest.json                # Cloud package keys, sizes, CRC32, download filenames
 tools/admin_launcher.pyw       # Local-only admin server + batch API + live deploy API
-tools/batch_service.py         # MediaFire / SafelinkU clients, folder scan, job runner
+tools/batch_service.py         # Cloud-link batch runner + SafelinkU client
+tools/cloud_downloads.py       # DPAPI signing key store + HMAC URL signer + checks
+tools/build_cloud_manifest.py  # Builds cloudflare/jayscript-downloads/manifest.json
 tools/site_deploy.py           # Public-only staging + Cloudflare Pages deploy
 tools/build_catalog.py         # Rebuild data/catalog.json from catalog + image manifest
 _headers, _redirects, 404.html # Cloudflare Pages security/404 config
@@ -38,7 +45,7 @@ All public artwork is bundled in `assets/art`: `heroes/<slug>.webp`, `skins/<ski
 
 ## Opening the skin manager (local only)
 
-The admin page refuses to run on a public hostname and refuses to run in an iframe. It also checks for a random per-launch token injected by the local launcher, so serving the repository with a plain static server is not enough for batch uploads.
+The admin page refuses to run on a public hostname and refuses to run in an iframe. It also checks for a random per-launch token injected by the local launcher, so serving the repository with a plain static server is not enough for cloud-link batches.
 
 Use the **JayScript Admin** desktop shortcut (or run the launcher):
 
@@ -47,7 +54,7 @@ python tools/admin_launcher.pyw
 # or double-click the JayScript Admin shortcut on the Desktop
 ```
 
-The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.pages.dev/ in a new tab. The launcher opens `http://127.0.0.1:8765/admin.html` in your browser. Launching it again reuses the running instance.
+The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.pages.dev/ in a new tab. Launching it again reuses the running instance.
 
 ## Unlocking publishing
 
@@ -59,102 +66,110 @@ Publishing is gated by your own GitHub token, so nothing in the repo can publish
 
 The token is sent only to `api.github.com`; it is never written into the project or local batch files. Without a token you can still edit with a connected folder (**Connect folder**, Chrome/Edge File System Access API) or download the JSON files.
 
-## Batch upload (MediaFire → SafelinkU → admin)
+## Cloud downloads (SafelinkU → private Worker → R2)
 
-The local launcher includes a **Batch upload** workflow. It uploads files from a folder on your PC to MediaFire using the official MediaFire API, creates a SafelinkU gate link for each file using the SafelinkU API, and queues the results for one-click apply/publish in the admin page.
+### How the download path works
 
-### 1. One-time API setup
+1. The public site shows only **SafelinkU gate links** from `data/custom-skins.json` — never a direct package URL.
+2. Clicking **Download ZIP file** or **Download 3105 file** opens the SafelinkU gate.
+3. After the gate, SafelinkU redirects to a signed URL on the separate `jayscript-downloads` Worker:
+   `https://jayscript-downloads.jaylou.workers.dev/f/<skin-id>/<signature>.<zip|3105>`
+4. The Worker validates the HMAC-SHA256 signature, reads the existing package from the private R2 bucket, and streams it:
+   - `.3105` — sent directly (supports byte ranges).
+   - `.zip` — a stored (uncompressed) ZIP is wrapped around the `.3105` on the fly using CRC32/size values from `manifest.json`.
 
-Open **Batch upload** and expand **Edit credentials**:
+### Security and isolation
+
+- **Separate Worker:** `jayscript-downloads` is deployed from `cloudflare/jayscript-downloads/` and is not the Jaycole injector runtime (`jaycole-v2`). It has no D1 binding, no license routes, no custom routes, and no write operations. The existing `jaycole-v2` Worker, its D1 database, and existing objects in `jaycole-skins` are not modified.
+- **Read-only storage access:** the Worker only calls R2 `head`/`get` on exact manifest keys, checking the existing `jaycole-skins` bucket first and then a separate small `jayscript-extra` bucket (used for packages not yet in the injector bucket, currently **Kimmy – Starbound Sentry**). Nothing writes to `jaycole-skins`.
+- **Unguessable signed URLs:** every ZIP/3105 download requires `HMAC-SHA256(secret, "v1|<skin-id>|<kind>")`. The 32-byte secret exists only as the Worker secret `DOWNLOAD_SIGNING_KEY` and in the DPAPI-encrypted local file `.jayscript-local/cloud-downloads.bin`. Signed URLs are generated locally only when creating SafelinkU links and are never saved to git, `data/`, or the job result.
+- **No catalogue or directory:** the Worker has no listing endpoint, no CORS headers, no public R2 URL, and returns a plain **404** for invalid signatures, unknown skins, or missing paths. `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and cross-origin isolation headers are sent.
+- **No bulk scrape from this layer:** an attacker cannot enumerate the manifest or generate a valid URL for another skin. Someone who completes a gate can still download (or re-share) that one file — that is inherent to a public download gate.
+- **Injector untouched:** the existing Jaycole injector Worker remains exactly as it was because other apps rely on it; this repository does not link to it or publish its endpoints.
+
+### Rebuilding the manifest / deploying the Worker
+
+The manifest maps every published Jaycole package to its JayScript catalog id:
+
+```bash
+python tools/build_cloud_manifest.py
+```
+
+It reads `C:\Users\Jhaim\jaycole-data\jaycole.sqlite` and the local `.3105` packages, verifies size/SHA-256, computes CRC32, and writes `cloudflare/jayscript-downloads/manifest.json`. It never touches R2.
+
+One-time Worker setup (already done on this PC; the secret is not printed or committed):
+
+```bash
+python tools/cloud_downloads.py keygen
+# Set the saved key as the Worker secret (read the value locally, never commit it):
+python -c "import sys; sys.path.insert(0, 'tools'); import cloud_downloads; print(cloud_downloads.DEFAULT_KEYSTORE.load_text())" | wrangler secret put DOWNLOAD_SIGNING_KEY --config cloudflare/jayscript-downloads/wrangler.toml
+wrangler deploy --config cloudflare/jayscript-downloads/wrangler.toml
+```
+
+Verify the Worker accepts signed URLs and rejects unsigned ones:
+
+```bash
+python tools/cloud_downloads.py check --skin-id source-aamon-1095
+python tools/cloud_downloads.py check --skin-id source-kimmy-107110
+```
+
+To publish a package that is missing from `jaycole-skins`, upload it only to the separate `jayscript-extra` bucket under the same key pattern (`v2/skin/<source-id>.3105`) and keep it in `manifest.json`; `jaycole-skins` stays untouched.
+
+## Cloud link batches (SafelinkU → admin)
+
+The local launcher includes a **Cloud links** workflow. It reads a folder/batch manifest, matches catalog skins to packages already in the cloud library, creates two SafelinkU gates per skin (one for the signed ZIP URL, one for the signed 3105 URL), and queues the public gate links for one-click apply/publish in admin. No package is uploaded and no MediaFire account is needed.
+
+### 1. One-time SafelinkU setup
+
+Open **Cloud links** and expand **Edit credentials**:
 
 - **SafelinkU API token** — in your SafelinkU account: **Tools → Developer API**
-- **MediaFire email + password** — your MediaFire account
-- **MediaFire app ID + API key** — create an app at MediaFire → Developers
+- The **cloud signing key** is stored automatically on this PC in `.jayscript-local/cloud-downloads.bin` (DPAPI-encrypted, tied to your Windows user). It is not shown in the admin UI.
 
-Press **Save credentials**. They are encrypted with Windows DPAPI and stored in `.jayscript-local/credentials.bin`, tied to your Windows user account. `.jayscript-local/` is ignored by git and is never deployed. Credentials are never returned to the page after saving; use **Forget saved credentials** to remove them.
+Press **Save credentials**. The SafelinkU token is encrypted with Windows DPAPI in `.jayscript-local/credentials.bin`. `.jayscript-local/` is ignored by git and is never deployed. Credentials are never returned to the page after saving; use **Forget saved token** to remove the SafelinkU token.
 
-### 2. Put your files in a folder
+### 2. Batch folder formats
 
-Use any one of these layouts (the scan auto-detects them):
-
-**Flat folder** — the simplest:
-
-```
-batch-upload/
-  bruno-the-purifier.zip
-  bruno-the-purifier.3105
-  bruno-the-purifier.webp        # optional cover for a new custom skin
-  granger-harbinger-of-chaos.zip
-  granger-harbinger-of-chaos.3105
-  granger-harbinger-of-chaos.webp
-```
-
-Filenames should be `<hero>-<skin-name>`. If the name matches an existing catalog skin (for example `bruno-the-purifier`), the uploaded links are attached to that catalog skin. If the hero is recognized but the skin name is new, it becomes a new custom skin.
-
-**Folder per skin** — one subfolder per skin with one `.zip`, one `.3105`, and optionally one cover image:
-
-```
-batch-upload/
-  granger-harbinger-of-chaos/
-    pack.zip
-    mod.3105
-    cover.webp
-```
-
-Or name the folder with just the hero and the files with the skin name:
-
-```
-batch-upload/
-  granger/
-    harbinger-of-chaos.zip
-    harbinger-of-chaos.3105
-```
-
-**`batch.json` manifest** — put this at the folder root when you want explicit control:
+**`batch.json` manifest** — used by the staged Jaycole folder (`D:\jaycole-import-batch\batch.json` on the USB drive):
 
 ```json
 {
   "skins": [
     {
-      "hero": "granger",
-      "name": "Harbinger of Chaos",
-      "rarity": "Epic",
-      "release": "2026-11",
-      "zip": "files/granger-harbinger-of-chaos.zip",
-      "3105": "files/granger-harbinger-of-chaos.3105",
-      "cover": "files/granger-harbinger-of-chaos.webp"
+      "id": "source-aldous-649",
+      "slug": "aldous-mistbender-aldous",
+      "autoZip": true,
+      "3105": "files/source-aldous-649.3105"
     }
   ]
 }
 ```
 
-- Paths are relative to the selected folder (`..` is rejected).
-- Use `"id": "source-bruno-101210"` to attach links to a specific catalog skin by id.
-- `release` is `YYYY-MM` or `YYYY-MM-DD`; `rarity` is optional (defaults to `Skin`).
-- If `hero` is missing or not recognized, the scan still lists the entry with **Choose hero...** so you can fix it in the admin UI before uploading.
-- Set `"autoZip": true` and omit `"zip"` to build each stored ZIP from its `.3105` on the fly while uploading (no extra 10 GB of ZIP files on disk). `tools/prepare_jaycole_batch.py` uses this to stage the existing Jaycole site packages as zero-copy hard links in `C:\Users\Jhaim\jaycole-import-batch`.
+- `id` must be a catalog skin that exists in `cloudflare/jayscript-downloads/manifest.json`.
+- `3105` is required by the scanner so the folder can be matched, but cloud link creation does not upload it.
+- `tools/prepare_jaycole_batch.py` builds this folder from the Jaycole SQLite catalog and packages (default skips the two already-linked skins and Jaycole-unpublished rows; `--include-linked` / `--include-unpublished` change that).
+- Flat folders / folder-per-skin layouts are still scanned the same way (`<hero>-<skin-name>.3105` + optional `.zip` / cover), but cloud links are only created for catalog skins already in the manifest.
 
-### 3. Scan, upload, apply
+### 3. Scan, create links, apply
 
-1. Click **Batch upload** → **Browse...** (or type the folder path) → **Scan folder**.
-2. Review the detected skins. Existing catalog matches are shown as **Catalog skin**; new skins let you edit **Hero**, **Skin name**, **Rarity**, and **Release** inline. Fix any row showing **Choose hero...**.
-3. Click **Upload & create links**. The launcher uploads both files per skin to MediaFire, gets the direct download links, and creates two SafelinkU links (one for ZIP, one for 3105). Progress is shown per skin; if something fails, **Retry failed** resumes and skips files that already uploaded.
-4. When finished, click **Apply results**. Links are added to the library; existing catalog skins are published via `data/availability.json`, and new custom skins are added to `data/custom-skins.json` (covers uploaded to `assets/art/custom/<id>.webp`).
+1. Click **Cloud links** → **Browse...** (or type the folder path) → **Scan folder**.
+2. Review the detected skins. All rows should show **Catalog skin**.
+3. Click **Create cloud links**. The launcher signs the private ZIP/3105 URLs locally, creates two SafelinkU links per skin (aliases like `js-<slug>-zip` / `js-<slug>-3105`), and keeps only the gate URLs in the job. Progress is shown per skin; **Retry failed** resumes and skips gates already created.
+4. When finished, click **Apply results**. Only the SafelinkU gate URLs are added to `data/custom-skins.json`; existing catalog skins are published via `data/availability.json`.
 5. With **Publish after applying** checked, results are committed immediately via your unlocked admin token (or written to the connected folder). When admin is open from the JayScript Admin shortcut, the launcher then deploys the public site to Cloudflare Pages automatically. You can also untick it and press **Save** later.
 
 Notes:
 
-- Covers for existing catalog skins are not replaced — catalog art stays as-is. Covers for new custom skins are converted to 3:4 WebP and saved as `assets/art/custom/<id>.webp`.
-- SafelinkU requests are throttled to stay under its API rate limit. Temporary rate-limit and 5xx errors retry automatically.
-- Upload jobs and logs live in `.jayscript-local/jobs/` and `.jayscript-local/batch.log` (ignored by git). A job that was interrupted by closing the launcher can be resumed with **Retry failed**.
-- Only official MediaFire and SafelinkU APIs are used. No bypass/downloader tools are involved.
+- SafelinkU requests are throttled to 1.15 seconds to stay under its API rate limit. Temporary rate-limit and 5xx errors retry automatically.
+- Jobs and logs live in `.jayscript-local/jobs/` and `.jayscript-local/batch.log` (ignored by git). A job interrupted by closing the launcher can be resumed with **Retry failed**.
+- Only the official SafelinkU API is used for link creation; direct download URLs are signed locally and sent only as the SafelinkU destination.
 
 ## Adding or editing a skin manually
 
 1. Open the admin page and unlock (or connect the project folder).
 2. Press **Add skin**, pick the hero, name, rarity and release, and upload a cover.
 3. Paste your **ZIP Safelinku link** and **3105 Safelinku link** (from https://safelinku.com/member/links/new). Visitors see both download options; each opens its Safelinku gate.
-4. Optional direct file links or a small pack upload are under **More options (direct link / upload)**.
+4. **Never paste a signed cloud download URL into public data or the direct-link fields** — use SafelinkU gates for cloud-hosted skins. The direct-link options under **More options** are only for local asset packs or legacy links.
 5. Press **Add skin** to publish (GitHub commit or folder write).
 
 To change links on an existing skin, press **Edit links / Attach links** on its row. Every skin stays hidden/unavailable until it is published and has at least one valid link.
@@ -173,7 +188,7 @@ To change links on an existing skin, press **Edit links / Attach links** on its 
 python -m http.server 4173
 ```
 
-Open `http://127.0.0.1:4173/` for the public homepage. For the manager and batch upload, always use `python tools/admin_launcher.pyw` (or the desktop shortcut) instead.
+Open `http://127.0.0.1:4173/` for the public homepage. For the manager and cloud links batch, always use `python tools/admin_launcher.pyw` (or the desktop shortcut) instead.
 
 ## Deploying the public site (Cloudflare Pages)
 
@@ -183,7 +198,7 @@ The public site is hosted on Cloudflare Pages project `jayscript` at https://jay
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
 
 After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 

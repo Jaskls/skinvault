@@ -79,7 +79,7 @@
         <h1>Skin manager</h1>
       </div>
       <div class="admin-head__actions">
-        <button class="btn btn--outline" type="button" id="batchBtn" disabled><svg class="ic"><use href="#icon-upload"/></svg>Batch upload</button>
+        <button class="btn btn--outline" type="button" id="batchBtn" disabled><svg class="ic"><use href="#icon-upload"/></svg>Cloud links</button>
         <button class="btn btn--gold" type="button" id="addBtn" disabled><svg class="ic"><use href="#icon-plus"/></svg>Add skin</button>
       </div>
     </div>
@@ -239,14 +239,15 @@
           <details class="admin-more">
             <summary>More options (direct link / upload)</summary>
             <div class="admin-more__body">
+              <p class="admin-note-inline"><b>Security:</b> do not paste private cloud download URLs here. Use SafelinkU links for cloud-hosted skins so signed URLs are never published.</p>
               <div class="admin-field-row">
                 <label class="admin-field">
                   <span>ZIP direct file link (optional)</span>
-                  <input class="admin-input" id="addZipUrl" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+                  <input class="admin-input" id="addZipUrl" type="url" placeholder="https://..." inputmode="url">
                 </label>
                 <label class="admin-field">
                   <span>3105 direct file link (optional)</span>
-                  <input class="admin-input" id="add3105Url" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+                  <input class="admin-input" id="add3105Url" type="url" placeholder="https://..." inputmode="url">
                 </label>
               </div>
               <label class="admin-field">
@@ -298,13 +299,14 @@
         <details class="admin-more">
           <summary>More options (direct link)</summary>
           <div class="admin-more__body">
+            <p class="admin-note-inline"><b>Security:</b> do not paste private cloud download URLs here. Use SafelinkU links for cloud-hosted skins so signed URLs are never published.</p>
             <label class="admin-field">
               <span>ZIP direct file link (optional)</span>
-              <input class="admin-input" id="linkZipUrl" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+              <input class="admin-input" id="linkZipUrl" type="url" placeholder="https://..." inputmode="url">
             </label>
             <label class="admin-field">
               <span>3105 direct file link (optional)</span>
-              <input class="admin-input" id="link3105Url" type="url" placeholder="https://www.mediafire.com/file/..." inputmode="url">
+              <input class="admin-input" id="link3105Url" type="url" placeholder="https://..." inputmode="url">
             </label>
 
           </div>
@@ -320,56 +322,35 @@
     </form>
   </dialog>
 
-  <!-- Batch upload -->
+  <!-- Cloud link batch -->
   <dialog class="admin-dialog admin-dialog--wide" id="batchDialog" aria-labelledby="batchTitle">
     <div class="admin-form">
       <header class="admin-dialog__head">
         <div>
           <p class="eyebrow">Bulk tools</p>
-          <h2 id="batchTitle">Batch upload</h2>
+          <h2 id="batchTitle">Cloud download links</h2>
         </div>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><svg class="ic"><use href="#icon-close"/></svg></button>
       </header>
 
-      <div class="batch-local-note" id="batchLocalNote" hidden>Open admin with the <b>JayScript Admin</b> desktop shortcut to use batch upload. The local launcher handles MediaFire and SafelinkU safely.</div>
+      <div class="batch-local-note" id="batchLocalNote" hidden>Open admin with the <b>JayScript Admin</b> desktop shortcut to use cloud links. The local launcher signs private downloads and creates SafelinkU links safely.</div>
 
       <section class="batch-section">
         <div class="batch-section__head">
-          <h3>1. API credentials</h3>
+          <h3>1. SafelinkU credentials</h3>
           <span class="batch-cred-status" id="batchCredStatus">Checking...</span>
         </div>
         <details class="admin-more" id="batchCredDetails">
           <summary>Edit credentials</summary>
           <div class="admin-more__body">
-            <div class="admin-field-row">
-              <label class="admin-field">
-                <span>SafelinkU API token</span>
-                <input class="admin-input" id="batchSlToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste SafelinkU API token">
-                <small>SafelinkU &rarr; Tools &rarr; Developer API.</small>
-              </label>
-              <label class="admin-field">
-                <span>MediaFire email</span>
-                <input class="admin-input" id="batchMfEmail" type="email" autocomplete="off" spellcheck="false" placeholder="you@example.com">
-              </label>
-            </div>
-            <div class="admin-field-row">
-              <label class="admin-field">
-                <span>MediaFire password</span>
-                <input class="admin-input" id="batchMfPassword" type="password" autocomplete="new-password" placeholder="MediaFire password">
-              </label>
-              <label class="admin-field">
-                <span>MediaFire app ID</span>
-                <input class="admin-input" id="batchMfAppId" type="text" autocomplete="off" spellcheck="false" placeholder="Application ID">
-              </label>
-            </div>
             <label class="admin-field">
-              <span>MediaFire API key</span>
-              <input class="admin-input" id="batchMfApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="API key">
-              <small>Create an app at MediaFire &rarr; Developers. Saved encrypted for your Windows user in <code>.jayscript-local</code>; never committed.</small>
+              <span>SafelinkU API token</span>
+              <input class="admin-input" id="batchSlToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste SafelinkU API token">
+              <small>SafelinkU &rarr; Tools &rarr; Developer API. Saved encrypted for your Windows user in <code>.jayscript-local</code>; never committed. The cloud signing key is stored separately on this PC.</small>
             </label>
             <div class="batch-actions">
               <button class="btn btn--gold btn--sm" type="button" id="batchCredSave">Save credentials</button>
-              <button class="btn btn--outline btn--sm" type="button" id="batchCredClear">Forget saved credentials</button>
+              <button class="btn btn--outline btn--sm" type="button" id="batchCredClear">Forget saved token</button>
             </div>
           </div>
         </details>
@@ -384,7 +365,7 @@
           <button class="btn btn--outline btn--sm" type="button" id="batchBrowse">Browse...</button>
           <button class="btn btn--gold btn--sm" type="button" id="batchScanBtn">Scan folder</button>
         </div>
-        <p class="batch-help">Flat folder or one folder per skin: <code>skin-name.zip</code> + <code>skin-name.3105</code> (+ cover image with the same name). Optional <code>batch.json</code> sets hero, name, rarity and release manually; with <code>"autoZip": true</code> and no <code>zip</code> entry, the ZIP is built from the <code>.3105</code> while uploading.</p>
+        <p class="batch-help">Use a <code>batch.json</code> batch folder or skin files. Catalog skins must already have their package in the private cloud library; the launcher signs private ZIP/3105 download URLs and creates two SafelinkU gates per skin. Only the SafelinkU links are published.</p>
         <div class="batch-warnings" id="batchScanWarnings" hidden></div>
         <div class="batch-scan" id="batchScanWrap" hidden>
           <div class="batch-scan__head">
@@ -397,7 +378,7 @@
               <input id="batchPublishApply" type="checkbox" checked>
               <span>Publish after applying</span>
             </label>
-            <button class="btn btn--gold btn--sm" type="button" id="batchStartBtn"><svg class="ic"><use href="#icon-upload"/></svg>Upload &amp; create links</button>
+            <button class="btn btn--gold btn--sm" type="button" id="batchStartBtn"><svg class="ic"><use href="#icon-upload"/></svg>Create cloud links</button>
           </div>
         </div>
       </section>

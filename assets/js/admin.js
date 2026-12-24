@@ -58,7 +58,7 @@
   };
 
   const BATCH_RARITIES = ['Collector', 'Legend', 'Supreme', 'Grand', 'Epic', 'Starlight', 'Exquisite', 'Deluxe', 'Exceptional', 'Common', 'Skin'];
-  const BATCH_OFFLINE_NOTE = 'Open admin with the <b>JayScript Admin</b> desktop shortcut to use batch upload. The local launcher handles MediaFire and SafelinkU safely.';
+  const BATCH_OFFLINE_NOTE = 'Open admin with the <b>JayScript Admin</b> desktop shortcut to use cloud links. The local launcher signs private downloads and creates SafelinkU links safely.';
   const batch = {
     online: false,
     status: null,
@@ -1142,35 +1142,24 @@
 
   const renderBatchCredentials = (cred = {}) => {
     const sl = Boolean(cred.safelinku);
-    const mf = Boolean(cred.mediafire);
+    const cloud = Boolean(cred.cloudKey);
     const status = $('#batchCredStatus');
     if (status) {
-      if (sl && mf) {
-        status.textContent = 'Saved for this Windows user';
+      if (sl && cloud) {
+        status.textContent = 'Cloud downloads ready';
         status.className = 'batch-cred-status is-ok';
       } else {
         const missing = [];
         if (!sl) missing.push('SafelinkU token');
-        if (!mf) missing.push('MediaFire details');
+        if (!cloud) missing.push('cloud signing key');
         status.textContent = `Missing: ${missing.join(' + ')}`;
         status.className = 'batch-cred-status is-warn';
       }
     }
     const details = $('#batchCredDetails');
-    if (details) details.open = !(sl && mf);
-    const setPlaceholder = (sel, saved, emptyText) => {
-      const el = $(sel);
-      if (el) el.placeholder = saved ? 'Saved - leave blank to keep' : emptyText;
-    };
-    setPlaceholder('#batchSlToken', sl, 'Paste SafelinkU API token');
-    setPlaceholder('#batchMfPassword', mf, 'MediaFire password');
-    setPlaceholder('#batchMfAppId', mf, 'Application ID');
-    setPlaceholder('#batchMfApiKey', mf, 'API key');
-    const email = $('#batchMfEmail');
-    if (email) {
-      email.placeholder = cred.mediafireEmail || 'you@example.com';
-      if (!email.value && cred.mediafireEmail) email.value = cred.mediafireEmail;
-    }
+    if (details) details.open = !sl;
+    const token = $('#batchSlToken');
+    if (token) token.placeholder = sl ? 'Saved - leave blank to keep' : 'Paste SafelinkU API token';
   };
 
   const updateBatchScanControls = () => {
@@ -1207,7 +1196,7 @@
     }
     const summary = $('#batchScanSummary');
     if (summary) {
-      summary.textContent = `${entries.length} ${entries.length === 1 ? 'skin' : 'skins'} found${batch.scan.usesManifest ? ' from batch.json' : ''}${entries.length ? ' - edit any missing hero or name before uploading.' : '.'}`;
+      summary.textContent = `${entries.length} ${entries.length === 1 ? 'skin' : 'skins'} found${batch.scan.usesManifest ? ' from batch.json' : ''}${entries.length ? ' - catalog packages must exist in the private cloud library.' : '.'}`;
     }
     updateBatchScanControls();
   };
@@ -1361,30 +1350,20 @@
   };
 
   const saveBatchCredentials = async () => {
-    const values = {
-      safelinkuToken: ($('#batchSlToken')?.value || '').trim(),
-      mediafireEmail: ($('#batchMfEmail')?.value || '').trim(),
-      mediafirePassword: ($('#batchMfPassword')?.value || '').trim(),
-      mediafireAppId: ($('#batchMfAppId')?.value || '').trim(),
-      mediafireApiKey: ($('#batchMfApiKey')?.value || '').trim(),
-    };
-    const payload = {};
-    Object.entries(values).forEach(([key, value]) => { if (value) payload[key] = value; });
-    if (!Object.keys(payload).length) { toast('Fill in the API fields you want to save'); return; }
+    const token = ($('#batchSlToken')?.value || '').trim();
+    if (!token) { toast('Paste your SafelinkU API token first'); return; }
     const button = $('#batchCredSave');
     if (button) { button.disabled = true; button.textContent = 'Saving...'; }
     try {
-      const res = await localFetch('/api/batch/config', { method: 'POST', body: payload });
+      const res = await localFetch('/api/batch/config', { method: 'POST', body: { safelinkuToken: token } });
       batch.status = { ...(batch.status || {}), credentials: res.credentials };
       renderBatchCredentials(res.credentials || {});
-      ['#batchSlToken', '#batchMfPassword', '#batchMfApiKey'].forEach((sel) => {
-        const el = $(sel);
-        if (el) el.value = '';
-      });
+      const tokenInput = $('#batchSlToken');
+      if (tokenInput) tokenInput.value = '';
       const cred = res.credentials || {};
-      toast(cred.safelinku && cred.mediafire
-        ? 'API credentials saved encrypted for this Windows user'
-        : 'Saved - some API credentials are still missing');
+      toast(cred.safelinku && cred.cloudKey
+        ? 'SafelinkU token saved encrypted for this Windows user'
+        : 'Saved - some credentials are still missing');
     } catch (error) {
       toast(error.message);
     } finally {
@@ -1393,18 +1372,16 @@
   };
 
   const clearBatchCredentials = async () => {
-    if (!window.confirm('Forget the saved SafelinkU and MediaFire credentials on this PC?')) return;
+    if (!window.confirm('Forget the saved SafelinkU token on this PC?')) return;
     const button = $('#batchCredClear');
     if (button) button.disabled = true;
     try {
       const res = await localFetch('/api/batch/config', { method: 'POST', body: { clear: true } });
       batch.status = { ...(batch.status || {}), credentials: res.credentials };
-      ['#batchSlToken', '#batchMfEmail', '#batchMfPassword', '#batchMfAppId', '#batchMfApiKey'].forEach((sel) => {
-        const el = $(sel);
-        if (el) el.value = '';
-      });
+      const tokenInput = $('#batchSlToken');
+      if (tokenInput) tokenInput.value = '';
       renderBatchCredentials(res.credentials || {});
-      toast('Saved API credentials removed');
+      toast('Saved SafelinkU token removed');
     } catch (error) {
       toast(error.message);
     } finally {
@@ -1461,11 +1438,13 @@
       }
     }
     const cred = batch.status?.credentials || {};
-    if (!cred.safelinku || !cred.mediafire) {
+    if (!cred.safelinku || !cred.cloudKey) {
       const details = $('#batchCredDetails');
       if (details) details.open = true;
       details?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      toast('Save SafelinkU and MediaFire API credentials first');
+      toast(cred.cloudKey
+        ? 'Save your SafelinkU API token first'
+        : 'Cloud signing key is missing on this PC - run the cloud setup first');
       return;
     }
     const payloadEntries = entries.map((entry) => ({
@@ -1495,11 +1474,11 @@
       renderBatchJob();
       startBatchPolling(res.job.id);
       $('#batchProgressWrap')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      toast('Batch started - uploading to MediaFire and creating SafelinkU links');
+      toast('Batch started - signing cloud downloads and creating SafelinkU links');
     } catch (error) {
       toast(error.message);
     } finally {
-      if (button) button.innerHTML = '<svg class="ic"><use href="#icon-upload"/></svg>Upload &amp; create links';
+      if (button) button.innerHTML = '<svg class="ic"><use href="#icon-upload"/></svg>Create cloud links';
       updateBatchScanControls();
     }
   };
@@ -1523,8 +1502,8 @@
           batch.pollTimer = window.setTimeout(tick, 900);
           return;
         }
-        if (res.job.status === 'done') toast('Batch upload finished');
-        else if (res.job.status === 'failed') toast(res.job.error || 'Batch upload needs attention');
+        if (res.job.status === 'done') toast('Cloud link batch finished');
+        else if (res.job.status === 'failed') toast(res.job.error || 'Cloud link batch needs attention');
         refreshBatchStatus({ loadLatest: false }).catch(() => {});
       } catch (error) {
         batch.pollErrors += 1;
@@ -1559,7 +1538,7 @@
     if (badge) {
       const map = {
         queued: ['Queued', ''],
-        running: ['Uploading', 'is-running'],
+        running: ['Creating links', 'is-running'],
         done: ['Complete', 'is-ok'],
         failed: ['Needs attention', 'is-bad'],
         interrupted: ['Interrupted', 'is-warn'],
@@ -1592,11 +1571,11 @@
         const status = entry.status || 'pending';
         const title = `${entry.heroName || entry.hero || ''} ${entry.name || entry.key || ''}`.trim();
         const detail = status === 'failed'
-          ? (entry.error || 'Upload failed')
+          ? (entry.error || 'Link creation failed')
           : status === 'running'
             ? (entry.stage || 'Working...')
             : status === 'done'
-              ? 'MediaFire files uploaded and SafelinkU links created'
+              ? 'Cloud download URLs signed and SafelinkU links created'
               : 'Waiting to start';
         const links = [];
         if (status === 'done' && entry.links) {
@@ -1647,7 +1626,7 @@
       batchAppliedStore.remove(res.job.id);
       renderBatchJob();
       startBatchPolling(res.job.id);
-      toast('Retrying unfinished uploads');
+      toast('Retrying unfinished links');
     } catch (error) {
       toast(error.message);
       if (button) button.disabled = false;
@@ -1660,7 +1639,7 @@
     const doneEntries = (job.entries || []).filter((entry) => (
       entry.status === 'done' && entry.links && (entry.links.zip || entry.links['3105'])
     ));
-    if (!doneEntries.length) { toast('No completed uploads to apply'); return; }
+    if (!doneEntries.length) { toast('No completed links to apply'); return; }
     const publishAfter = Boolean($('#batchPublishApply')?.checked);
     if (publishAfter && !state.token && !state.folder) {
       if (!ensureAuth()) return;
@@ -1677,9 +1656,17 @@
       for (let index = 0; index < job.entries.length; index += 1) {
         const entry = job.entries[index];
         if (entry.status !== 'done') continue;
-        const links = normalizeSkinLinks({ zip: entry.links?.zip || {}, '3105': entry.links?.['3105'] || {} });
+        const gateOnly = (raw) => {
+          const gate = typeof raw?.gate === 'string' ? raw.gate : '';
+          return gate ? { gate } : {};
+        };
+        // Only SafelinkU gate links are published; signed cloud URLs never enter site data.
+        const links = normalizeSkinLinks({
+          zip: gateOnly(entry.links?.zip),
+          '3105': gateOnly(entry.links?.['3105']),
+        });
         if (!links) continue;
-        const primaryUrl = links.zip?.url || links['3105']?.url || null;
+        const primaryUrl = null;
         const primaryGate = links.zip?.gate || links['3105']?.gate || null;
 
         if (entry.mode === 'existing') {
