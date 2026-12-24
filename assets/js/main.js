@@ -9,6 +9,7 @@
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const hoverQuery = window.matchMedia('(hover: hover)');
   const root = document.documentElement;
 
   const CATALOG_URL = 'data/catalog.json';
@@ -28,6 +29,15 @@
     limit: PAGE_SIZE,
     index: [],
   };
+
+  /* Set by the carousel so overlays (menu/search) can pause/resume rotation. */
+  let syncHeroPlayback = () => {};
+
+  const setInert = (elements, value) => {
+    elements.forEach((el) => { if (el) el.toggleAttribute('inert', value); });
+  };
+  const mainFooter = () => [$('#main'), $('.site-footer')];
+  const pageChrome = () => [$('#siteHeader'), $('#main'), $('.site-footer')];
 
   /* ---------- Helpers ---------- */
   const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => (
@@ -161,24 +171,50 @@
   /* ---------- Mobile menu ---------- */
   const menuToggle = $('#menuToggle');
   const mobileMenu = $('#mobileMenu');
-  const closeMenu = () => {
+
+  const isSearchOpen = () => {
+    const searchModal = document.getElementById('searchModal');
+    return Boolean(searchModal && !searchModal.hidden);
+  };
+
+  const closeMenu = ({ restoreFocus = false } = {}) => {
     if (!mobileMenu || mobileMenu.hidden) return;
     mobileMenu.hidden = true;
     menuToggle.classList.remove('is-open');
     menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.setAttribute('aria-label', 'Open menu');
+    setInert(mainFooter(), false);
+    if (!isSearchOpen()) document.body.classList.remove('no-scroll');
+    syncHeroPlayback();
+    if (restoreFocus) menuToggle.focus();
   };
+
+  const openMenu = () => {
+    if (!mobileMenu || !menuToggle || !mobileMenu.hidden) return;
+    mobileMenu.hidden = false;
+    menuToggle.classList.add('is-open');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    menuToggle.setAttribute('aria-label', 'Close menu');
+    document.body.classList.add('no-scroll');
+    setInert(mainFooter(), true);
+    syncHeroPlayback();
+  };
+
   if (menuToggle && mobileMenu) {
     menuToggle.addEventListener('click', () => {
-      const willOpen = mobileMenu.hidden;
-      mobileMenu.hidden = !willOpen;
-      menuToggle.classList.toggle('is-open', willOpen);
-      menuToggle.setAttribute('aria-expanded', String(willOpen));
-      menuToggle.setAttribute('aria-label', willOpen ? 'Close menu' : 'Open menu');
+      if (mobileMenu.hidden) openMenu();
+      else closeMenu();
     });
-    $$('a', mobileMenu).forEach((link) => link.addEventListener('click', closeMenu));
+    mobileMenu.addEventListener('click', (event) => {
+      if (event.target.closest('[data-close-menu]')) closeMenu({ restoreFocus: true });
+    });
+    $$('a', mobileMenu).forEach((link) => link.addEventListener('click', () => closeMenu()));
     document.addEventListener('click', (event) => {
-      if (!mobileMenu.hidden && !header.contains(event.target)) closeMenu();
+      if (mobileMenu.hidden) return;
+      const target = event.target;
+      const leavesHeader = header && !header.contains(target);
+      const switchesPage = target.closest('.brand, .fav-link, [data-open-search], .header__cta');
+      if (leavesHeader || switchesPage) closeMenu();
     });
     window.addEventListener('resize', () => {
       if (window.innerWidth > 1040) closeMenu();
@@ -305,15 +341,13 @@
     const rarity = skin.rarity || 'Skin';
     const tier = skin.tier ? `tier-badge--${esc(skin.tier)}` : '';
     const options = available ? downloadOptions(skin) : [];
-    const previewBtn = `<button class="btn btn--sm btn--glass" type="button" data-preview="${esc(`${skin.heroName} - ${skin.name}`)}"><svg class="ic"><use href="#icon-play"/></svg>Preview</button>`;
-    const downloadBtns = options.length
-      ? options.map((opt) => `<a class="btn btn--sm btn--gold" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">Download ${esc(opt.label)} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
-      : (available ? `<button class="btn btn--sm btn--gold" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Download <svg class="ic"><use href="#icon-download"/></svg></button>` : '');
+    const previewBtn = `<button class="btn btn--sm btn--glass" type="button" data-preview="${esc(`${skin.heroName} - ${skin.name}`)}"><svg class="ic" aria-hidden="true"><use href="#icon-play"/></svg>Preview</button>`;
+    const fileName = (opt) => (opt.key === 'zip' ? 'ZIP file' : opt.key === '3105' ? '3105 file' : 'file');
     const getBtns = options.length
-      ? options.map((opt) => `<a class="skin-card__get" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">${esc(opt.key === 'zip' ? 'ZIP file' : opt.key === '3105' ? '3105 file' : 'Get')} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
+      ? options.map((opt) => `<a class="skin-card__get" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer" aria-label="Download ${esc(skin.heroName)} ${esc(skin.name)} ${esc(fileName(opt))}">Download ${esc(fileName(opt))} <svg class="ic" aria-hidden="true"><use href="#icon-download"/></svg></a>`).join('')
       : (available
-        ? `<button class="skin-card__get" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Get <svg class="ic"><use href="#icon-download"/></svg></button>`
-        : `<span class="skin-card__get is-locked" title="This skin has not been published by the admin yet"><svg class="ic"><use href="#icon-lock"/></svg>Not available</span>`);
+        ? `<button class="skin-card__get" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Download file <svg class="ic" aria-hidden="true"><use href="#icon-download"/></svg></button>`
+        : `<span class="skin-card__get is-locked" title="This skin has not been published by the admin yet"><svg class="ic" aria-hidden="true"><use href="#icon-lock"/></svg>Not available</span>`);
 
     return `
     <article class="skin-card reveal${available ? '' : ' is-unpublished'}" data-tier="${esc(skin.tier || '')}" data-name="${esc(skin.name)}" data-hero="${esc(skin.heroName)}" data-role="${esc(skin.role || '')}" data-id="${esc(skin.id)}" tabindex="-1">
@@ -323,16 +357,16 @@
         <span class="tier-badge ${tier}">${esc(rarity)}</span>
         ${isNew(skin.release) ? '<span class="badge-new">New</span>' : ''}
         ${heartButton(`skin-${skin.id}`, `${skin.heroName} ${skin.name}`)}
-        ${available ? '' : '<span class="lock-flag"><svg class="ic"><use href="#icon-lock"/></svg>Locked</span>'}
-        <div class="skin-card__hover">${downloadBtns}${previewBtn}</div>
+        ${available ? '' : '<span class="lock-flag"><svg class="ic" aria-hidden="true"><use href="#icon-lock"/></svg>Locked</span>'}
+        <div class="skin-card__hover">${previewBtn}</div>
       </div>
       <div class="skin-card__body">
         <p class="skin-card__hero">${esc(skin.heroName)} <span>${esc(roleLabel(skin.role))}</span></p>
         <h3>${esc(skin.name)}</h3>
         <div class="skin-card__meta">
-          <span><svg class="ic"><use href="#icon-clock"/></svg>${dateFmt(skin.release)}</span>
-          <span class="skin-card__gets">${getBtns}</span>
+          <span><svg class="ic" aria-hidden="true"><use href="#icon-clock"/></svg>${dateFmt(skin.release)}</span>
         </div>
+        <div class="skin-card__actions">${getBtns}</div>
       </div>
     </article>`;
   };
@@ -359,6 +393,8 @@
             <span class="skeleton skeleton--line skeleton--short"></span>
             <span class="skeleton skeleton--line"></span>
             <span class="skeleton skeleton--line skeleton--tiny"></span>
+            <span class="skeleton skeleton--btn"></span>
+            <span class="skeleton skeleton--btn"></span>
           </div>
         </article>`).join('');
     }
@@ -408,6 +444,7 @@
       active.hidden = chips.length === 0;
       active.innerHTML = chips.join('');
     }
+    syncOverflowFades();
   };
 
   /* ---------- Roster ---------- */
@@ -427,6 +464,7 @@
     if (empty) empty.hidden = list.length > 0;
     observeReveals(scroller);
     updateScrollerButtons();
+    syncOverflowFades();
   };
 
   /* ---------- Skins ---------- */
@@ -534,16 +572,39 @@
     const dots = $$('.hero__dot', heroFrame);
     const statusEl = $('#heroStatus');
     const progressEl = $('#heroProgress');
+    const toggleBtn = $('#heroPause');
     const duration = 7000;
     let index = 0;
     let timer = null;
-    let paused = false;
+    let userPaused = false;
+    let hoverPaused = false;
+    let focusPaused = false;
+    let inView = true;
 
     if (slides.length < 2) {
       if (progressEl) progressEl.style.display = 'none';
       heroFrame.querySelectorAll('.hero__arrow').forEach((btn) => { btn.hidden = true; });
+      if (toggleBtn) toggleBtn.hidden = true;
+      syncHeroPlayback = () => {};
       return;
     }
+
+    const canAutoPlay = () => (
+      !reduceMotion.matches
+      && !userPaused
+      && !hoverPaused
+      && !focusPaused
+      && inView
+      && !document.hidden
+      && !document.body.classList.contains('no-scroll')
+    );
+
+    const updateToggle = () => {
+      if (!toggleBtn) return;
+      toggleBtn.classList.toggle('is-paused', userPaused);
+      toggleBtn.setAttribute('aria-pressed', String(userPaused));
+      toggleBtn.setAttribute('aria-label', userPaused ? 'Resume automatic slideshow' : 'Pause automatic slideshow');
+    };
 
     const restartProgress = () => {
       if (!progressEl || reduceMotion.matches) return;
@@ -552,16 +613,40 @@
       progressEl.classList.add('is-animating');
     };
 
-    const startTimer = () => {
+    const setProgressPaused = (isPaused) => {
+      if (!progressEl) return;
+      progressEl.style.animationPlayState = isPaused ? 'paused' : '';
+    };
+
+    const stopTimer = () => {
+      if (timer === null) return;
       window.clearInterval(timer);
-      if (reduceMotion.matches || paused) return;
+      timer = null;
+    };
+
+    const startTimer = () => {
+      if (timer !== null) return;
       timer = window.setInterval(() => {
-        if (document.body.classList.contains('no-scroll')) return;
-        go(index + 1, false);
+        if (!canAutoPlay()) { applyPlayback(); return; }
+        go(index + 1);
       }, duration);
     };
 
-    const go = (next, user = true) => {
+    const applyPlayback = (progressJustReset = false) => {
+      if (slides.length < 2) return;
+      if (!canAutoPlay()) {
+        stopTimer();
+        setProgressPaused(true);
+        return;
+      }
+      if (timer === null && !progressJustReset) restartProgress();
+      setProgressPaused(false);
+      startTimer();
+    };
+
+    syncHeroPlayback = () => applyPlayback();
+
+    const go = (next) => {
       index = (next + slides.length) % slides.length;
       track.style.transform = `translateX(-${index * 100}%)`;
 
@@ -585,34 +670,43 @@
         statusEl.textContent = `Slide ${index + 1} of ${slides.length}: ${title}`;
       }
 
+      stopTimer();
       restartProgress();
-      if (user) startTimer();
+      applyPlayback(true);
     };
 
     $('#heroPrev')?.addEventListener('click', () => go(index - 1));
     $('#heroNext')?.addEventListener('click', () => go(index + 1));
     dots.forEach((dot) => dot.addEventListener('click', () => go(Number(dot.dataset.slide))));
 
+    toggleBtn?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      updateToggle();
+      applyPlayback();
+    });
+
     heroFrame.addEventListener('mouseenter', () => {
-      paused = true;
-      window.clearInterval(timer);
-      if (progressEl) progressEl.style.animationPlayState = 'paused';
+      if (!hoverQuery.matches) return;
+      hoverPaused = true;
+      applyPlayback();
     });
     heroFrame.addEventListener('mouseleave', () => {
-      paused = false;
-      if (progressEl) progressEl.style.animationPlayState = '';
-      restartProgress();
-      startTimer();
+      if (!hoverPaused) return;
+      hoverPaused = false;
+      applyPlayback();
     });
-    heroFrame.addEventListener('focusin', () => {
-      paused = true;
-      window.clearInterval(timer);
+
+    heroFrame.addEventListener('focusin', (event) => {
+      let keyboardFocus = true;
+      try { keyboardFocus = event.target.matches(':focus-visible'); } catch (err) { /* older browsers */ }
+      if (!keyboardFocus) return;
+      focusPaused = true;
+      applyPlayback();
     });
     heroFrame.addEventListener('focusout', (event) => {
-      if (heroFrame.contains(event.relatedTarget)) return;
-      paused = false;
-      restartProgress();
-      startTimer();
+      if (heroFrame.contains(event.relatedTarget) || !focusPaused) return;
+      focusPaused = false;
+      applyPlayback();
     });
 
     heroFrame.addEventListener('keydown', (event) => {
@@ -633,20 +727,27 @@
       go(index + (delta < 0 ? 1 : -1));
     });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) window.clearInterval(timer);
-      else if (!paused) { restartProgress(); startTimer(); }
-    });
+    if ('IntersectionObserver' in window) {
+      const viewObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          inView = entry.isIntersecting;
+          applyPlayback();
+        });
+      }, { threshold: 0.15 });
+      viewObserver.observe(heroFrame);
+    }
+
+    document.addEventListener('visibilitychange', () => applyPlayback());
 
     if (typeof reduceMotion.addEventListener === 'function') {
       reduceMotion.addEventListener('change', () => {
-        if (reduceMotion.matches) window.clearInterval(timer);
-        else if (!paused) { restartProgress(); startTimer(); }
+        if (reduceMotion.matches) stopTimer();
+        applyPlayback();
       });
     }
 
-    restartProgress();
-    startTimer();
+    updateToggle();
+    applyPlayback();
   };
 
   const renderCarousel = () => {
@@ -678,6 +779,22 @@
     initCarousel();
   };
 
+  /* ---------- Horizontal scroller affordances ---------- */
+  const overflowScrollers = () => $$('.filter-row, .hero-scroller');
+  const syncOverflowFades = () => {
+    overflowScrollers().forEach((row) => {
+      const max = row.scrollWidth - row.clientWidth;
+      row.classList.toggle('has-more-left', max > 6 && row.scrollLeft > 6);
+      row.classList.toggle('has-more-right', max > 6 && row.scrollLeft < max - 6);
+    });
+  };
+  overflowScrollers().forEach((row) => row.addEventListener('scroll', syncOverflowFades, { passive: true }));
+  window.addEventListener('resize', syncOverflowFades);
+  window.addEventListener('load', syncOverflowFades);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncOverflowFades).catch(() => {});
+  }
+
   /* ---------- Horizontal scroller controls ---------- */
   const heroScroller = $('#heroScroller');
   const scrollPrev = $('#heroScrollPrev');
@@ -685,9 +802,10 @@
 
   function updateScrollerButtons() {
     if (!heroScroller) return;
-    const max = heroScroller.scrollWidth - heroScroller.clientWidth - 2;
-    if (scrollPrev) scrollPrev.disabled = heroScroller.scrollLeft <= 2;
-    if (scrollNext) scrollNext.disabled = heroScroller.scrollLeft >= max;
+    const max = heroScroller.scrollWidth - heroScroller.clientWidth;
+    if (scrollPrev) scrollPrev.disabled = heroScroller.scrollLeft <= 6;
+    if (scrollNext) scrollNext.disabled = heroScroller.scrollLeft >= max - 6;
+    syncOverflowFades();
   }
 
   if (heroScroller) {
@@ -893,6 +1011,7 @@
   const modal = $('#searchModal');
   const searchInput = $('#searchInput');
   const resultsEl = $('#searchResults');
+  const searchStatus = $('#searchStatus');
   let lastFocused = null;
 
   const buildIndex = () => {
@@ -901,7 +1020,7 @@
       index.push({
         kind: 'Hero',
         title: hero.name,
-        meta: `${hero.role} ? ${fmt(hero.skinCount)} skins`,
+        meta: `${hero.role} · ${fmt(hero.skinCount)} skins`,
         icon: 'icon-gem',
         haystack: `${hero.name} ${hero.roles.join(' ')} ${hero.title || ''} hero`.toLowerCase(),
         hero: hero.id,
@@ -932,6 +1051,7 @@
     if (!resultsEl) return;
     if (!state.cat) {
       resultsEl.innerHTML = '<p class="search-empty">Loading the vault catalog…</p>';
+      if (searchStatus) searchStatus.textContent = 'Loading the vault catalog';
       return;
     }
     const q = query.trim();
@@ -953,6 +1073,7 @@
 
     if (!matches.length) {
       resultsEl.innerHTML = `<p class="search-empty">No heroes or skins match “${esc(q)}”. Try a role, tier or hero name.</p>`;
+      if (searchStatus) searchStatus.textContent = `No results for ${q}`;
       return;
     }
 
@@ -963,27 +1084,41 @@
       html += `<p class="search-group-label">${kind === 'Hero' ? 'Heroes' : 'Skins'}</p>`;
       group.forEach((item) => {
         html += `<button type="button" class="search-item" data-target="${state.index.indexOf(item)}">
-          <span class="search-item__icon"><svg class="ic"><use href="#${item.icon}"/></svg></span>
+          <span class="search-item__icon"><svg class="ic" aria-hidden="true"><use href="#${item.icon}"/></svg></span>
           <span class="search-item__text"><strong>${highlight(item.title, lower)}</strong><span>${highlight(item.meta, lower)}</span></span>
-          <svg class="ic search-item__arrow"><use href="#icon-arrow-up-right"/></svg>
+          <svg class="ic search-item__arrow" aria-hidden="true"><use href="#icon-arrow-up-right"/></svg>
         </button>`;
       });
     });
     resultsEl.innerHTML = html;
+    if (searchStatus) {
+      searchStatus.textContent = lower
+        ? `${matches.length} result${matches.length === 1 ? '' : 's'} for ${q}`
+        : 'Showing popular heroes and skins';
+    }
   };
 
   const closeSearch = () => {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    document.body.classList.remove('no-scroll');
+    setInert(pageChrome(), false);
+    const menuOpen = mobileMenu && !mobileMenu.hidden;
+    if (!menuOpen) document.body.classList.remove('no-scroll');
+    syncHeroPlayback();
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    lastFocused = null;
   };
 
   const openSearch = (initialQuery = '') => {
     if (!modal || !searchInput) return;
-    lastFocused = document.activeElement;
+    closeMenu();
+    lastFocused = document.activeElement && typeof document.activeElement.focus === 'function'
+      ? document.activeElement
+      : null;
     modal.hidden = false;
     document.body.classList.add('no-scroll');
+    setInert(pageChrome(), true);
+    syncHeroPlayback();
     searchInput.value = initialQuery;
     renderResults(initialQuery);
     window.setTimeout(() => searchInput.focus(), 30);
@@ -1030,7 +1165,7 @@
 
   modal?.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = $$('input, button', modal).filter((el) => !el.disabled);
+    const focusable = $$('input, button', modal).filter((el) => !el.disabled && el.offsetParent !== null);
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -1044,10 +1179,12 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key !== 'Escape') return;
+    if (modal && !modal.hidden) {
       closeSearch();
-      closeMenu();
+      return;
     }
+    if (mobileMenu && !mobileMenu.hidden) closeMenu({ restoreFocus: true });
   });
 
   /* ---------- Boot ---------- */
