@@ -23,12 +23,11 @@ bucket_name = "jaycole-skins"
 binding = "EXTRA"
 bucket_name = "jayscript-extra"
 
-# Per-IP abuse guard for signed downloads (60 requests per minute, global).
+# Per-IP, per-location abuse guard for signed downloads (60 requests/minute).
 [[ratelimits]]
 name = "DOWNLOAD_RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
-scope = "global"
 
 [observability]
 enabled = true
