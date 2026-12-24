@@ -159,6 +159,7 @@ def stage(sqlite_path: Path, out_dir: Path, include_unpublished: bool, include_l
     skipped_unpublished = 0 if include_unpublished else len(unpublished)
     custom_entries = []
     total_bytes = 0
+    copied_mode = False
 
     for row in selected_rows:
         is_published = row["status"] == "PUBLISHED" and not row["deleted_at"]
@@ -212,10 +213,13 @@ def stage(sqlite_path: Path, out_dir: Path, include_unpublished: bool, include_l
         try:
             os.link(source, dest)
         except OSError as exc:
-            raise SystemExit(
-                f"Could not create hard link for {row['id']}: {exc}\n"
-                f"Put --out on the same drive as {data_dir} (for example C:\\Users\\{Path.home().name}\\jaycole-import-batch)."
-            ) from None
+            if not copied_mode:
+                print(f"Hard links unavailable on {out_dir.anchor} ({exc}); copying packages to the output folder...")
+                copied_mode = True
+            try:
+                shutil.copy2(source, dest)
+            except OSError as copy_exc:
+                raise SystemExit(f"Could not stage {row['id']}: {copy_exc}") from None
 
         total_bytes += int(row.get("package_size") or source.stat().st_size)
         item = {
@@ -254,7 +258,10 @@ def stage(sqlite_path: Path, out_dir: Path, include_unpublished: bool, include_l
     existing_count = sum(1 for item in entries if "id" in item)
     print(f"Jaycole rows: {len(rows)} total, {len(published)} published live, {len(unpublished)} unpublished/deleted")
     print(f"Staged: {len(entries)} skins ({existing_count} catalog, {len(custom_entries)} new custom)")
-    print(f"Package bytes linked: {total_bytes / (1024 ** 3):.2f} GB (zero extra disk space via hard links)")
+    if copied_mode:
+        print(f"Package bytes copied: {total_bytes / (1024 ** 3):.2f} GB (output folder is on a different drive/filesystem)")
+    else:
+        print(f"Package bytes linked: {total_bytes / (1024 ** 3):.2f} GB (zero extra disk space via hard links)")
     print(f"Output folder: {out_dir}")
     if custom_entries:
         print("Custom entries: " + "; ".join(f"{hid} / {name} [{jid}]" for jid, hid, name in custom_entries))
