@@ -19,6 +19,9 @@ A fast, dependency-free homepage for browsing Mobile Legends: Bang Bang skins, w
 
 ```
 index.html                     # Homepage
+privacy.html                   # Public privacy policy (legal page)
+terms.html                     # Public terms of use (legal page)
+contact.html                   # Public contact page (legal page)
 admin.html                     # Local-only skin manager (noindex; never deploy publicly)
 data/catalog.json              # Generated catalog: heroes, skins, palettes, art paths
 data/availability.json         # Publish overrides (catalog skins are hidden by default)
@@ -227,7 +230,9 @@ The public site is hosted on Cloudflare Pages project `jayscript` at https://jay
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, `assets/js/rewarded-ads.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `privacy.html`, `terms.html`, `contact.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, `assets/js/rewarded-ads.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+
+The legal pages must use a real public contact email. `site_deploy.py` refuses to stage the site while the placeholder `YOUR_EMAIL@example.com` remains in `privacy.html`, `terms.html`, or `contact.html`. Replace it in all three files (and update the `TODO(contact-email)` comments) before deploying; once an ad network is approved, add its `ads.txt` entry when required. The legal pages are linked from the footer on every public page.
 
 After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 

@@ -41,7 +41,9 @@ PROJECT = "jayscript"
 PROD_URL = "https://jayscript.pages.dev/"
 RAW_BASE = "https://raw.githubusercontent.com/Jaskls/skinvault/main/"
 
-PUBLIC_ROOT_FILES = ("index.html", "404.html", "robots.txt", "_headers", "_redirects")
+PUBLIC_ROOT_FILES = ("index.html", "privacy.html", "terms.html", "contact.html", "404.html", "robots.txt", "_headers", "_redirects")
+PUBLIC_LEGAL_FILES = ("privacy.html", "terms.html", "contact.html")
+CONTACT_PLACEHOLDER = "YOUR_EMAIL@example.com"
 PUBLIC_DATA_FILES = ("catalog.json", "custom-skins.json", "availability.json")
 PUBLIC_SINGLE_ASSETS = ("css/style.css", "js/main.js", "js/theme-init.js", "js/rewarded-ads.js")
 PUBLIC_ASSET_DIRS = ("art",)
@@ -161,6 +163,15 @@ def _stage_public(stage: Path) -> None:
         if not src.is_file():
             raise batch_service.ServiceError(f"Missing public file: {name}")
         shutil.copy2(src, stage / name)
+
+    for name in PUBLIC_LEGAL_FILES:
+        text = (stage / name).read_text(encoding="utf-8")
+        if CONTACT_PLACEHOLDER in text:
+            raise batch_service.ServiceError(
+                f"{name} still contains the placeholder contact email; replace "
+                f"{CONTACT_PLACEHOLDER} in privacy.html, terms.html and contact.html "
+                "with a real public contact email before deploying."
+            )
 
     data_dir = stage / "data"
     data_dir.mkdir(parents=True, exist_ok=True)

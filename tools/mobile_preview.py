@@ -33,7 +33,14 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 4173
 PREVIEW_MARKER = "mobile"
 
-PUBLIC_ROOT_FILES = {"index.html", "404.html", "robots.txt"}
+PUBLIC_ROOT_FILES = {
+    "index.html",
+    "privacy.html",
+    "terms.html",
+    "contact.html",
+    "404.html",
+    "robots.txt",
+}
 PUBLIC_DATA_FILES = {
     "data/catalog.json",
     "data/custom-skins.json",
