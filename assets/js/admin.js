@@ -1231,7 +1231,7 @@
         : '';
     }
     list.innerHTML = (scan.entries || []).map((entry, index) => {
-      const files = [entry.zipName || entry.zip, entry.v3105Name || entry['3105'], entry.coverName ? `cover ${entry.coverName}` : '']
+      const files = [entry.autoZip ? 'auto ZIP from 3105' : (entry.zipName || entry.zip), entry.v3105Name || entry['3105'], entry.coverName ? `cover ${entry.coverName}` : '']
         .filter(Boolean)
         .map(esc)
         .join(' + ');
@@ -1414,7 +1414,7 @@
 
   const runBatchScan = async () => {
     const folder = ($('#batchFolder')?.value || '').trim();
-    if (!folder) { toast('Enter or browse to a folder with ZIP + 3105 files'); return; }
+    if (!folder) { toast('Enter or browse to a folder with 3105 files (ZIP + 3105 or batch.json)'); return; }
     const button = $('#batchScanBtn');
     if (button) { button.disabled = true; button.textContent = 'Scanning...'; }
     try {
@@ -1478,7 +1478,8 @@
       name: String(entry.name || '').trim(),
       rarity: entry.rarity || 'Skin',
       release: entry.release || null,
-      zip: entry.zip,
+      zip: entry.zip || null,
+      autoZip: Boolean(entry.autoZip),
       '3105': entry['3105'],
       cover: entry.cover || null,
     }));

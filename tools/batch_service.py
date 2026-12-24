@@ -15,11 +15,13 @@ import os
 import random
 import re
 import string
+import struct
 import sys
 import threading
 import time
 import traceback
 import unicodedata
+import zlib
 from datetime import datetime, timezone
 from http.client import HTTPException
 from pathlib import Path
@@ -240,6 +242,106 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _write_stored_zip(source: Path, entry_name: str, dest: Path) -> None:
+    """Wrap one .3105 file in a stored (uncompressed) ZIP.
+
+    Mirrors the Jaycole site's download route: the 3105 package is already a
+    compressed envelope, so the archive stores it byte-for-byte with a real
+    CRC in the local and central headers.
+    """
+    try:
+        info = source.stat()
+    except OSError as exc:
+        raise ServiceError(f"Could not read {source.name}: {exc}") from None
+    if not info.st_size or info.st_size > 0xFFFFFFFF:
+        raise ServiceError(f"{source.name} is empty or too large for a ZIP")
+    name = entry_name.encode("utf-8")
+    size = info.st_size
+    mtime = datetime.fromtimestamp(info.st_mtime)
+    year = max(1980, mtime.year)
+    dos_time = (mtime.hour << 11) | (mtime.minute << 5) | (mtime.second // 2)
+    dos_date = ((year - 1980) << 9) | (mtime.month << 5) | mtime.day
+    local_header = struct.pack(
+        "<IHHHHHIIIHH",
+        0x04034B50,
+        20,
+        0x0800,
+        0,
+        dos_time,
+        dos_date,
+        0,
+        size,
+        size,
+        len(name),
+        0,
+    )
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with source.open("rb") as src, dest.open("wb") as out:
+            out.write(local_header)
+            out.write(name)
+            checksum = 0
+            written = 0
+            while True:
+                chunk = src.read(1024 * 1024)
+                if not chunk:
+                    break
+                checksum = zlib.crc32(chunk, checksum)
+                out.write(chunk)
+                written += len(chunk)
+            checksum &= 0xFFFFFFFF
+            if written != size:
+                raise ServiceError(f"{source.name} changed while building the ZIP")
+            # The local header CRC is known now that the bytes are written.
+            out.seek(14)
+            out.write(struct.pack("<I", checksum))
+            out.seek(0, 2)
+            central_offset = out.tell()
+            central = (
+                struct.pack(
+                    "<IHHHHHHIIIHHHHHII",
+                    0x02014B50,
+                    0x031E,
+                    20,
+                    0x0800,
+                    0,
+                    dos_time,
+                    dos_date,
+                    checksum,
+                    size,
+                    size,
+                    len(name),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                )
+                + name
+            )
+            out.write(central)
+            out.write(
+                struct.pack(
+                    "<IHHHHIIH",
+                    0x06054B50,
+                    0,
+                    0,
+                    1,
+                    1,
+                    len(central),
+                    central_offset,
+                    0,
+                )
+            )
+    except OSError as exc:
+        try:
+            dest.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise ServiceError(f"Could not build ZIP for {source.name}: {exc}") from None
 
 
 def _decode_bitmap(bitmap: dict) -> list[bool]:
@@ -1034,9 +1136,18 @@ def _scan_manifest(root: Path, index: CatalogIndex):
             continue
         if len(entries) >= MAX_SCAN_ENTRIES:
             raise ServiceError(f"batch.json has more than {MAX_SCAN_ENTRIES} skins. Split it into smaller batches.")
+        raw_zip = str(item.get("zip") or "").strip()
+        auto_zip = bool(item.get("autoZip")) or not raw_zip
         try:
-            zip_file = _safe_rel_file(root, str(item.get("zip") or ""))
             v_file = _safe_rel_file(root, str(item.get("3105") or item.get("v3105") or ""))
+            if v_file.suffix.lower() != ".3105":
+                raise ServiceError(f"{v_file.name} is not a .3105 file")
+            if auto_zip:
+                zip_file = None
+            else:
+                zip_file = _safe_rel_file(root, raw_zip)
+                if zip_file.suffix.lower() != ".zip":
+                    raise ServiceError(f"{zip_file.name} is not a .zip file")
         except ServiceError as exc:
             warnings.append(f"batch.json entry {position}: {exc} - skipped")
             continue
@@ -1076,7 +1187,8 @@ def _scan_manifest(root: Path, index: CatalogIndex):
                         "warnings": [],
                     }
             else:
-                key = slug_value or (f"{hero.get('name') or hero['id']}-{name_value}" if hero and name_value else "") or name_value or zip_file.stem
+                fallback_stem = zip_file.stem if zip_file else v_file.stem
+                key = slug_value or (f"{hero.get('name') or hero['id']}-{name_value}" if hero and name_value else "") or name_value or fallback_stem
                 match = index.match_key(key)
                 if match["mode"] != "existing":
                     if hero:
@@ -1094,7 +1206,8 @@ def _scan_manifest(root: Path, index: CatalogIndex):
                 match.setdefault("warnings", []).append("Choose a hero")
             match["rarity"] = str(item.get("rarity") or match.get("rarity") or "Skin")[:40]
             match["release"] = _clean_release(item.get("release")) or match.get("release")
-        key = slug_value or (match.get("name") or zip_file.stem)
+        fallback_stem = zip_file.stem if zip_file else v_file.stem
+        key = slug_value or (match.get("name") or fallback_stem)
         entry = {
             "key": slugify(key),
             "mode": match["mode"],
@@ -1108,9 +1221,10 @@ def _scan_manifest(root: Path, index: CatalogIndex):
             "release": match["release"],
             "img": match["img"],
             "pal": match["pal"],
-            "zip": zip_file.relative_to(root).as_posix(),
+            "zip": zip_file.relative_to(root).as_posix() if zip_file else None,
+            "autoZip": bool(auto_zip),
             "3105": v_file.relative_to(root).as_posix(),
-            "zipName": zip_file.name,
+            "zipName": zip_file.name if zip_file else None,
             "v3105Name": v_file.name,
             "cover": cover.relative_to(root).as_posix() if cover else None,
             "coverName": cover.name if cover else None,
@@ -1166,7 +1280,14 @@ def scan_folder(folder: str) -> dict:
             entry["customId"] = index.make_custom_id(entry["hero"], entry["name"], taken)
         else:
             entry["customId"] = None
-    ready = sum(1 for e in entries if e.get("hero") and e.get("name") and e.get("zip") and e.get("3105"))
+    ready = sum(
+        1
+        for e in entries
+        if e.get("hero")
+        and e.get("name")
+        and (e.get("zip") or e.get("autoZip"))
+        and e.get("3105")
+    )
     if not entries and not warnings:
         warnings.append(
             "No ZIP + 3105 pairs found. Use matching names like skin-name.zip and skin-name.3105, or add batch.json."
@@ -1274,12 +1395,17 @@ class BatchManager:
         for position, raw in enumerate(raw_entries, start=1):
             if not isinstance(raw, dict):
                 raise ServiceError(f"Entry {position} is invalid")
-            zip_file = _safe_rel_file(root, str(raw.get("zip") or ""))
+            raw_zip = str(raw.get("zip") or "").strip()
+            auto_zip = bool(raw.get("autoZip")) or not raw_zip
             v_file = _safe_rel_file(root, str(raw.get("3105") or raw.get("v3105") or ""))
-            if zip_file.suffix.lower() != ".zip":
-                raise ServiceError(f"{zip_file.name} is not a .zip file")
             if v_file.suffix.lower() != ".3105":
                 raise ServiceError(f"{v_file.name} is not a .3105 file")
+            if auto_zip:
+                zip_file = None
+            else:
+                zip_file = _safe_rel_file(root, raw_zip)
+                if zip_file.suffix.lower() != ".zip":
+                    raise ServiceError(f"{zip_file.name} is not a .zip file")
             cover_file = None
             if raw.get("cover"):
                 try:
@@ -1353,7 +1479,8 @@ class BatchManager:
                 {
                     "key": key,
                     "slug": slugify(f"{entry.get('heroName') or ''} {entry['name'] or key}", 48),
-                    "zip": zip_file.relative_to(root).as_posix(),
+                    "zip": zip_file.relative_to(root).as_posix() if zip_file else None,
+                    "autoZip": bool(auto_zip),
                     "3105": v_file.relative_to(root).as_posix(),
                     "cover": cover_file.relative_to(root).as_posix() if cover_file else None,
                     "status": "pending",
@@ -1437,16 +1564,33 @@ class BatchManager:
                 try:
                     links = entry.setdefault("links", {})
                     media = entry.setdefault("mediafire", {})
+                    upload_stem = entry.get("slug") or entry["key"]
                     for kind in ("zip", "3105"):
                         label = "ZIP" if kind == "zip" else "3105"
                         existing = media.get(kind) if isinstance(media.get(kind), dict) else {}
                         url = str(existing.get("url") or "")
                         if not url:
                             self._update_entry(job_id, index, {"stage": f"Uploading {label} to MediaFire"})
-                            rel = entry.get("zip" if kind == "zip" else "3105")
-                            file_path = _safe_rel_file(root, rel)
-                            upload_name = f"{entry.get('slug') or entry['key']}.{kind}"
-                            uploaded = mf.upload_file(file_path, upload_name)
+                            temp_zip = None
+                            try:
+                                if kind == "zip" and entry.get("autoZip"):
+                                    source = _safe_rel_file(root, entry.get("3105"))
+                                    staging = LOCAL_DIR / "staging"
+                                    staging.mkdir(parents=True, exist_ok=True)
+                                    temp_zip = staging / f"{job_id}-{index:03d}-{upload_stem}.zip"
+                                    _write_stored_zip(source, f"{upload_stem}.3105", temp_zip)
+                                    file_path = temp_zip
+                                else:
+                                    rel = entry.get(kind)
+                                    file_path = _safe_rel_file(root, rel)
+                                upload_name = f"{upload_stem}.{kind}"
+                                uploaded = mf.upload_file(file_path, upload_name)
+                            finally:
+                                if temp_zip is not None:
+                                    try:
+                                        temp_zip.unlink(missing_ok=True)
+                                    except OSError:
+                                        pass
                             media[kind] = uploaded
                             url = uploaded["url"]
                             self._update_entry(job_id, index, {"mediafire": media})

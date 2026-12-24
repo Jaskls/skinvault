@@ -384,7 +384,7 @@
           <button class="btn btn--outline btn--sm" type="button" id="batchBrowse">Browse...</button>
           <button class="btn btn--gold btn--sm" type="button" id="batchScanBtn">Scan folder</button>
         </div>
-        <p class="batch-help">Flat folder or one folder per skin: <code>skin-name.zip</code> + <code>skin-name.3105</code> (+ cover image with the same name). Optional <code>batch.json</code> sets hero, name, rarity and release manually.</p>
+        <p class="batch-help">Flat folder or one folder per skin: <code>skin-name.zip</code> + <code>skin-name.3105</code> (+ cover image with the same name). Optional <code>batch.json</code> sets hero, name, rarity and release manually; with <code>"autoZip": true</code> and no <code>zip</code> entry, the ZIP is built from the <code>.3105</code> while uploading.</p>
         <div class="batch-warnings" id="batchScanWarnings" hidden></div>
         <div class="batch-scan" id="batchScanWrap" hidden>
           <div class="batch-scan__head">

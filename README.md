@@ -132,6 +132,7 @@ batch-upload/
 - Use `"id": "source-bruno-101210"` to attach links to a specific catalog skin by id.
 - `release` is `YYYY-MM` or `YYYY-MM-DD`; `rarity` is optional (defaults to `Skin`).
 - If `hero` is missing or not recognized, the scan still lists the entry with **Choose hero...** so you can fix it in the admin UI before uploading.
+- Set `"autoZip": true` and omit `"zip"` to build each stored ZIP from its `.3105` on the fly while uploading (no extra 10 GB of ZIP files on disk). `tools/prepare_jaycole_batch.py` uses this to stage the existing Jaycole site packages as zero-copy hard links in `C:\Users\Jhaim\jaycole-import-batch`.
 
 ### 3. Scan, upload, apply
 
