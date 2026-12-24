@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JayScript — Mobile Preview</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23073C37'/%3E%3Cpath d='M16 6l7 5-3 10.5H12L9 11l7-5z' fill='%232BC4AE'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061714;
+      --panel: #0a2420;
+      --line: rgba(132, 226, 211, 0.16);
+      --text: #e9f7f4;
+      --muted: #8fb8b1;
+      --accent: #2bc4ae;
+      --gold: #f1c75b;
+      --phone: #070b0b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      font: 14px/1.45 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 12% -10%, rgba(43, 196, 174, 0.18), transparent 65%),
+        radial-gradient(700px 450px at 90% 110%, rgba(241, 199, 91, 0.1), transparent 65%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .preview-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(6, 23, 20, 0.84);
+      backdrop-filter: blur(14px);
+    }
+    .preview-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .preview-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #0c4b44, #07332e);
+      border: 1px solid rgba(132, 226, 211, 0.25);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.03em;
+    }
+    .preview-brand strong { display: block; font-size: 14px; line-height: 1.2; }
+    .preview-brand span { display: block; font-size: 11px; color: var(--muted); }
+    .preview-devices {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(10, 36, 32, 0.72);
+      margin-left: auto;
+    }
+    .device-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .device-btn:hover { color: var(--text); }
+    .device-btn.is-active {
+      background: rgba(43, 196, 174, 0.18);
+      color: #b9f4ea;
+      box-shadow: inset 0 0 0 1px rgba(43, 196, 174, 0.28);
+    }
+    .preview-actions { display: flex; align-items: center; gap: 8px; }
+    .preview-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      background: rgba(10, 36, 32, 0.72);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .preview-btn:hover { border-color: rgba(132, 226, 211, 0.35); background: rgba(16, 51, 45, 0.9); }
+    .preview-btn--live { color: var(--gold); }
+    .preview-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .phone-fit {
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .phone-shell {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: top left;
+      padding: 12px;
+      border-radius: 56px;
+      background:
+        linear-gradient(145deg, #2a3434 0%, #0b1111 28%, #050808 70%, #222c2c 100%);
+      box-shadow:
+        0 34px 80px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+        0 0 0 2px rgba(0, 0, 0, 0.65);
+    }
+    .phone-shell::before,
+    .phone-shell::after {
+      content: "";
+      position: absolute;
+      right: -2px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, #3a4848, #131b1b);
+    }
+    .phone-shell::before { top: 124px; height: 66px; }
+    .phone-shell::after { top: 204px; height: 92px; }
+    .phone-screen {
+      position: relative;
+      overflow: hidden;
+      border-radius: 44px;
+      background: #052d2a;
+      isolation: isolate;
+    }
+    .phone-screen iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+    .preview-meta {
+      position: fixed;
+      left: 14px;
+      bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(6, 23, 20, 0.78);
+      color: var(--muted);
+      font-size: 11px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    @media (max-width: 760px) {
+      .preview-bar { gap: 8px; padding: 10px 12px; }
+      .preview-brand span { display: none; }
+      .preview-devices { margin-left: 0; order: 3; width: 100%; justify-content: space-between; }
+      .preview-actions { margin-left: auto; }
+      .preview-btn { padding: 7px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="preview-bar">
+    <div class="preview-brand">
+      <span class="preview-mark" aria-hidden="true">JS</span>
+      <div>
+        <strong>Mobile preview</strong>
+        <span>Local copy of jayscript.pages.dev</span>
+      </div>
+    </div>
+
+    <div class="preview-devices" role="group" aria-label="Phone size">
+      <button class="device-btn" type="button" data-device="360x800" data-label="Android">Android · 360</button>
+      <button class="device-btn is-active" type="button" data-device="390x844" data-label="iPhone 14">iPhone 14 · 390</button>
+      <button class="device-btn" type="button" data-device="430x932" data-label="Large phone">Large · 430</button>
+    </div>
+
+    <div class="preview-actions">
+      <button class="preview-btn" type="button" id="reloadPreview">↻ Reload</button>
+      <a class="preview-btn preview-btn--live" href="https://jayscript.pages.dev/" target="_blank" rel="noopener">Open live site ↗</a>
+    </div>
+  </header>
+
+  <main class="preview-stage">
+    <div class="phone-fit" id="phoneFit">
+      <div class="phone-shell" id="phoneShell">
+        <div class="phone-screen" id="phoneScreen">
+          <iframe id="siteFrame" src="/index.html" title="JayScript mobile preview" loading="eager"></iframe>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <p class="preview-meta" id="previewMeta">390 × 844 · iPhone 14</p>
+
+  <script>
+    (function () {
+      const fit = document.getElementById('phoneFit');
+      const shell = document.getElementById('phoneShell');
+      const screen = document.getElementById('phoneScreen');
+      const frame = document.getElementById('siteFrame');
+      const meta = document.getElementById('previewMeta');
+      const buttons = Array.from(document.querySelectorAll('.device-btn'));
+      const BEZEL = 24;
+      let width = 390;
+      let height = 844;
+      let label = 'iPhone 14';
+
+      function layout() {
+        const stage = document.querySelector('.preview-stage');
+        const maxW = Math.max(280, stage.clientWidth - 32);
+        const maxH = Math.max(420, stage.clientHeight - 44);
+        const nativeW = width + BEZEL;
+        const nativeH = height + BEZEL;
+        const scale = Math.min(1, maxW / nativeW, maxH / nativeH);
+        shell.style.width = nativeW + 'px';
+        shell.style.height = nativeH + 'px';
+        shell.style.transform = 'scale(' + scale + ')';
+        screen.style.width = width + 'px';
+        screen.style.height = height + 'px';
+        fit.style.width = Math.round(nativeW * scale) + 'px';
+        fit.style.height = Math.round(nativeH * scale) + 'px';
+        meta.textContent = width + ' × ' + height + ' · ' + label;
+      }
+
+      function setDevice(btn) {
+        const parts = String(btn.dataset.device || '390x844').split('x');
+        width = Number(parts[0]) || 390;
+        height = Number(parts[1]) || 844;
+        label = btn.dataset.label || 'Phone';
+        buttons.forEach((item) => item.classList.toggle('is-active', item === btn));
+        layout();
+      }
+
+      buttons.forEach((btn) => btn.addEventListener('click', () => setDevice(btn)));
+      window.addEventListener('resize', layout);
+      document.getElementById('reloadPreview').addEventListener('click', () => {
+        frame.src = '/index.html?preview=' + Date.now();
+      });
+      layout();
+    })();
+  </script>
+</body>
+</html>

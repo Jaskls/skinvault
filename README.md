@@ -32,6 +32,8 @@ cloudflare/jayscript-downloads/
   worker.js                    # Signed downloads + on-the-fly stored ZIP streaming
   manifest.json                # Cloud package keys, sizes, CRC32, download filenames
 tools/admin_launcher.pyw       # Local-only admin server + batch API + live deploy API
+tools/mobile_preview.py        # Local public-only server for the phone-frame mobile preview
+mobile-preview.html            # Local mobile preview UI (never deployed)
 tools/batch_service.py         # Cloud-link batch runner + SafelinkU client
 tools/cloud_downloads.py       # DPAPI signing key store + HMAC URL signer + checks
 tools/build_cloud_manifest.py  # Builds cloudflare/jayscript-downloads/manifest.json
@@ -55,6 +57,15 @@ python tools/admin_launcher.pyw
 ```
 
 The launcher listens only on `127.0.0.1` (port `8765`, next free port if busy) and serves only `admin.html`, `assets/`, `data/`, and `index.html` (local preview). The **Open site** button and brand link open the live site at https://jayscript.pages.dev/ in a new tab. Launching it again reuses the running instance.
+
+## Mobile preview
+
+```bash
+python tools/mobile_preview.py
+# or double-click the JayScript Mobile Preview desktop shortcut
+```
+
+Opens `http://127.0.0.1:4173/` with the current homepage inside a phone frame. Use the **Android 360**, **iPhone 14 390** and **Large 430** buttons to check mobile layouts, **Reload** to refresh the preview, and **Open live site** for the deployed page. The preview server binds only to `127.0.0.1`, serves only public site files (admin files, `tools/`, and `.jayscript-local/` return 404), and launching it again reuses the running instance.
 
 ## Unlocking publishing
 
