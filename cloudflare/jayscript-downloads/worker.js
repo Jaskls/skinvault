@@ -286,14 +286,18 @@ function zipStream(layout, body) {
 
 async function rateLimit(request, env) {
   const limiter = env.DOWNLOAD_RATE_LIMITER;
-  if (!limiter || typeof limiter.limit !== "function") return null;
+  if (!limiter || typeof limiter.limit !== "function") {
+    console.error("rateLimit: binding missing");
+    return null;
+  }
   const ip = String(request.headers.get("CF-Connecting-IP") || "local").slice(0, 64);
   let allowed = true;
   try {
     const result = await limiter.limit({ key: `download:${ip}` });
     allowed = Boolean(result && result.success);
-  } catch {
+  } catch (error) {
     // Fail open on limiter errors so legitimate downloads are never broken.
+    console.error("rateLimit: error", String(error));
     allowed = true;
   }
   if (allowed) return null;
