@@ -2,22 +2,14 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#052D2A">
   <title>JayScript — MLBB Skin Downloads</title>
   <meta name="description" content="Browse and download the newest Mobile Legends: Bang Bang hero skins. Clean, fast, virus-scanned, updated daily.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23073C37'/%3E%3Cpath d='M16 6l7 5-3 10.5H12L9 11l7-5z' fill='%232BC4AE'/%3E%3C/svg%3E">
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('sv-theme');
-        var theme = saved === 'dark' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = theme;
-      } catch (e) {}
-    })();
-  </script>
+  <script src="assets/js/theme-init.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">

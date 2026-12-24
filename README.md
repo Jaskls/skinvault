@@ -25,6 +25,7 @@ data/custom-skins.json         # Custom skins + public SafelinkU links for every
 assets/art/                    # Local artwork: heroes/, skins/, featured/, custom/
 assets/css/style.css           # Public design tokens + components
 assets/css/admin.css           # Admin page layout
+assets/js/theme-init.js        # Tiny pre-paint theme loader (keeps CSP script-src 'self')
 assets/js/main.js              # Public rendering, filters, search, favorites, downloads
 assets/js/admin.js             # Admin publish toggles, link editor, Cloud links UI
 cloudflare/jayscript-downloads/
@@ -94,8 +95,11 @@ The token is sent only to `api.github.com`; it is never written into the project
 - **Separate Worker:** `jayscript-downloads` is deployed from `cloudflare/jayscript-downloads/` and is not the Jaycole injector runtime (`jaycole-v2`). It has no D1 binding, no license routes, no custom routes, and no write operations. The existing `jaycole-v2` Worker, its D1 database, and existing objects in `jaycole-skins` are not modified.
 - **Read-only storage access:** the Worker only calls R2 `head`/`get` on exact manifest keys, checking the existing `jaycole-skins` bucket first and then a separate small `jayscript-extra` bucket (used for packages not yet in the injector bucket, currently **Kimmy – Starbound Sentry**). Nothing writes to `jaycole-skins`.
 - **Unguessable signed URLs:** every ZIP/3105 download requires `HMAC-SHA256(secret, "v1|<skin-id>|<kind>")`. The 32-byte secret exists only as the Worker secret `DOWNLOAD_SIGNING_KEY` and in the DPAPI-encrypted local file `.jayscript-local/cloud-downloads.bin`. Signed URLs are generated locally only when creating SafelinkU links and are never saved to git, `data/`, or the job result.
-- **No catalogue or directory:** the Worker has no listing endpoint, no CORS headers, no public R2 URL, and returns a plain **404** for invalid signatures, unknown skins, or missing paths. `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and cross-origin isolation headers are sent.
-- **No bulk scrape from this layer:** an attacker cannot enumerate the manifest or generate a valid URL for another skin. Someone who completes a gate can still download (or re-share) that one file — that is inherent to a public download gate.
+- **No catalogue or directory:** the Worker has no listing endpoint, no health endpoint, no CORS headers, no public R2 URL, and returns a plain **404** for invalid signatures, unknown skins, or missing paths. `Cache-Control: private, no-store`, `Content-Security-Policy: default-src 'none'; sandbox`, `X-Download-Options: noopen`, `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, and cross-origin isolation headers are sent.
+- **Download abuse guard:** the Worker uses a per-IP Cloudflare rate limit (`60` requests per minute, global) so a scraped or leaked signed URL cannot be hammered across the whole catalog. Legitimate downloads use 1–2 requests per file.
+- **Private buckets verified:** both `jaycole-skins` and `jayscript-extra` have R2 public (`r2.dev`) access disabled and no public custom domains. The public site bundles only artwork and gate links; package files are never staged or served by Pages.
+- **Hardened public site:** strict CSP without inline script execution (`theme-init.js` replaces the inline theme bootstrap), tightened `img-src` (no arbitrary HTTPS), HSTS, COOP/CORP, `X-Permitted-Cross-Domain-Policies: none`, and `assets/packs/` is no longer deployable. Internal catalog fields (`r2`, `size`, `version`, `publishedAt`) are stripped when staging `data/catalog.json`.
+- **No bulk scrape from this layer:** an attacker cannot enumerate the manifest or generate a valid URL for another skin. Someone who completes a gate can still download (or re-share) that one file — that is inherent to a public download gate, so files cannot be made unshareable once downloaded; the goal is preventing gate bypass, direct R2 access, and catalog-wide scraping.
 - **Injector untouched:** the existing Jaycole injector Worker remains exactly as it was because other apps rely on it; this repository does not link to it or publish its endpoints.
 
 ### Rebuilding the manifest / deploying the Worker
@@ -209,7 +213,7 @@ The public site is hosted on Cloudflare Pages project `jayscript` at https://jay
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/art/`, and `assets/packs/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`). It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
 
 After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 

@@ -47,27 +47,15 @@ async function handle(request, env) {
     });
   }
 
-  if (url.pathname === "/healthz") {
-    return new Response(
-      request.method === "HEAD" ? null : JSON.stringify({ ok: true }),
-      {
-        status: 200,
-        headers: {
-          ...baseHeaders(),
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Robots-Tag": "noindex, nofollow, noarchive",
-        },
-      },
-    );
-  }
-
   const match = PATH_RE.exec(url.pathname);
   if (!match) return notFound();
 
   const [, skinId, providedSig, kind] = match;
   const item = ITEMS[skinId];
   if (!item) return notFound();
+
+  const limited = await rateLimit(request, env);
+  if (limited) return limited;
 
   const secret = String(env.DOWNLOAD_SIGNING_KEY || "");
   if (!secret) return notFound();
@@ -296,6 +284,29 @@ function zipStream(layout, body) {
 
 /* ---------------------------------------------------------------- security */
 
+async function rateLimit(request, env) {
+  const limiter = env.DOWNLOAD_RATE_LIMITER;
+  if (!limiter || typeof limiter.limit !== "function") return null;
+  const ip = String(request.headers.get("CF-Connecting-IP") || "local").slice(0, 64);
+  let allowed = true;
+  try {
+    const result = await limiter.limit({ key: `download:${ip}` });
+    allowed = Boolean(result && result.success);
+  } catch {
+    // Fail open on limiter errors so legitimate downloads are never broken.
+    allowed = true;
+  }
+  if (allowed) return null;
+  return new Response("Too Many Requests", {
+    status: 429,
+    headers: {
+      ...baseHeaders(),
+      "Content-Type": "text/plain; charset=utf-8",
+      "Retry-After": "60",
+    },
+  });
+}
+
 async function verifySignature(secret, message, provided) {
   try {
     const keyBytes = b64urlToBytes(secret);
@@ -369,8 +380,11 @@ function asciiFilename(name) {
 function baseHeaders() {
   return {
     "Cache-Control": "private, no-store, max-age=0",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "X-Download-Options": "noopen",
+    "X-Permitted-Cross-Domain-Policies": "none",
     "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",

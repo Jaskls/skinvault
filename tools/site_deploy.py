@@ -2,8 +2,9 @@
 
 Only public files are copied into the staging folder:
 index.html, 404.html, robots.txt, _headers, _redirects, data/*.json,
-assets/css/style.css, assets/js/main.js, assets/art/**, assets/packs/**.
-Admin files, tools, local state, and docs are never staged.
+assets/css/style.css, assets/js/main.js, assets/js/theme-init.js,
+assets/art/**. Internal R2 fields are stripped from the public catalog.
+Admin files, tools, local state, docs, and package/pack files are never staged.
 
 The local admin launcher calls ``deploy_public_site`` after publishing to
 GitHub. It can also be run directly:
@@ -42,9 +43,10 @@ RAW_BASE = "https://raw.githubusercontent.com/Jaskls/skinvault/main/"
 
 PUBLIC_ROOT_FILES = ("index.html", "404.html", "robots.txt", "_headers", "_redirects")
 PUBLIC_DATA_FILES = ("catalog.json", "custom-skins.json", "availability.json")
-PUBLIC_SINGLE_ASSETS = ("css/style.css", "js/main.js")
-PUBLIC_ASSET_DIRS = ("art", "packs")
-SAFE_ASSET = re.compile(r"^assets/(?:art|packs)/[a-z0-9][a-z0-9/_.-]*$")
+PUBLIC_SINGLE_ASSETS = ("css/style.css", "js/main.js", "js/theme-init.js")
+PUBLIC_ASSET_DIRS = ("art",)
+PRIVATE_SKIN_FIELDS = ("r2", "size", "version", "publishedAt")
+SAFE_ASSET = re.compile(r"^assets/art/[a-z0-9][a-z0-9/_.-]*$")
 DEPLOY_TIMEOUT = 240
 
 
@@ -133,6 +135,26 @@ def _validate_json_object(text: str, label: str) -> None:
         raise batch_service.ServiceError(f"{label} must be a JSON object")
 
 
+def _stage_catalog(src: Path, dst: Path) -> None:
+    """Copy the catalog without internal cloud/R2 metadata for the public site."""
+    try:
+        catalog = json.loads(src.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise batch_service.ServiceError(f"Invalid data/catalog.json: {exc}") from None
+    if not isinstance(catalog, dict):
+        raise batch_service.ServiceError("data/catalog.json must be a JSON object")
+    skins = catalog.get("skins")
+    if isinstance(skins, list):
+        for skin in skins:
+            if isinstance(skin, dict):
+                for field in PRIVATE_SKIN_FIELDS:
+                    skin.pop(field, None)
+    dst.write_text(
+        json.dumps(catalog, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+
 def _stage_public(stage: Path) -> None:
     for name in PUBLIC_ROOT_FILES:
         src = ROOT / name
@@ -146,7 +168,10 @@ def _stage_public(stage: Path) -> None:
         src = ROOT / "data" / name
         if not src.is_file():
             raise batch_service.ServiceError(f"Missing public data file: data/{name}")
-        shutil.copy2(src, data_dir / name)
+        if name == "catalog.json":
+            _stage_catalog(src, data_dir / name)
+        else:
+            shutil.copy2(src, data_dir / name)
 
     for rel in PUBLIC_SINGLE_ASSETS:
         src = ROOT / "assets" / rel

@@ -1,9 +1,9 @@
 """Local-only mobile preview for the JayScript public site.
 
 Serves the current public homepage inside a phone-sized frame on 127.0.0.1.
-Only public files are reachable (index.html, public data, css/js/art/packs,
-and ``mobile-preview.html``); admin files, tools, and local state are never
-served. Nothing here is deployed to Cloudflare Pages.
+Only public files are reachable (index.html, public data, css/js/art,
+and ``mobile-preview.html``); admin files, tools, packs, and local state
+are never served. Nothing here is deployed to Cloudflare Pages.
 
 Usage:
     python tools/mobile_preview.py
@@ -39,8 +39,12 @@ PUBLIC_DATA_FILES = {
     "data/custom-skins.json",
     "data/availability.json",
 }
-PUBLIC_SINGLE_ASSETS = {"assets/css/style.css", "assets/js/main.js"}
-SAFE_ASSET = re.compile(r"^assets/(?:art|packs)/[a-z0-9][a-z0-9/_.-]*$")
+PUBLIC_SINGLE_ASSETS = {
+    "assets/css/style.css",
+    "assets/js/main.js",
+    "assets/js/theme-init.js",
+}
+SAFE_ASSET = re.compile(r"^assets/art/[a-z0-9][a-z0-9/_.-]*$")
 PREVIEW_PAGE = "mobile-preview.html"
 
 
