@@ -11,6 +11,7 @@ A fast, dependency-free homepage for browsing Mobile Legends: Bang Bang skins, w
 - Featured carousel, role and rarity filters, hero view, instant search, favorites, light/dark theme
 - Every skin starts hidden/unavailable until it has **ZIP** and **3105** SafelinkU links
 - Each published skin offers two buttons: **Download ZIP file** and **Download 3105 file**
+- Optional **rewarded-ad unlock gate** (`assets/js/rewarded-ads.js`) — disabled by default; an opt-in modal that, once a rewarded-video network is connected, unlocks a skin's downloads for the tab session before opening the same SafelinkU gate
 - Local **skin manager** (`admin.html`) with manual link editing and a **Cloud links** batch tool for SafelinkU
 - Private Cloudflare Worker (`jayscript-downloads`) that streams the existing R2 packages after the SafelinkU gate, without changing the Jaycole injector Worker or its bucket
 
@@ -27,6 +28,7 @@ assets/css/style.css           # Public design tokens + components
 assets/css/admin.css           # Admin page layout
 assets/js/theme-init.js        # Tiny pre-paint theme loader (keeps CSP script-src 'self')
 assets/js/main.js              # Public rendering, filters, search, favorites, downloads
+assets/js/rewarded-ads.js      # Optional rewarded-ad unlock gate (disabled by default)
 assets/js/admin.js             # Admin publish toggles, link editor, Cloud links UI
 cloudflare/jayscript-downloads/
   wrangler.toml                # Separate read-only download Worker config
@@ -130,6 +132,18 @@ python tools/cloud_downloads.py check --skin-id source-kimmy-107110
 
 To publish a package that is missing from `jaycole-skins`, upload it only to the separate `jayscript-extra` bucket under the same key pattern (`v2/skin/<source-id>.3105`) and keep it in `manifest.json`; `jaycole-skins` stays untouched.
 
+## Rewarded-ad unlock gate (pre-launch scaffold)
+
+`assets/js/rewarded-ads.js` is an opt-in rewarded-video gate that stays **disabled** (`CONFIG.enabled = false`) until an approved ad network is connected. While disabled, every download button opens its SafelinkU gate directly, exactly as before. The page never exposes Worker or signed URLs: the button's original `sfl.gl` link is still the final destination.
+
+When enabled and a visitor clicks **Download ZIP file** or **Download 3105 file**, a dialog offers *Watch ad & unlock* or *Not now*. A completed ad unlocks both ZIP and 3105 for that skin in the tab (`sessionStorage`); a closed/declined ad keeps it locked. Unavailable/no-fill and provider errors unlock as a fallback so visitors are never stranded.
+
+To connect a network later:
+
+1. Implement the adapter in `assets/js/rewarded-ads.js` (replace `defaultProvider`, returning `{ status: 'completed' | 'closed' | 'unavailable' | 'error' }` from the network's completion callback).
+2. Set `CONFIG.enabled = true` and add only that network's required origins to `_headers` CSP (keep `script-src 'self'` and avoid `unsafe-inline` for scripts).
+3. Load the network's script from `index.html` if required, then test locally on `127.0.0.1` using `window.JayScriptRewardedAdsTest` (localhost-only hook; not exposed on the live site) for completed, closed-early, no-fill, error, focus-trap and mobile flows.
+
 ## Cloud link batches (SafelinkU → admin)
 
 The local launcher includes a **Cloud links** workflow. It reads a folder/batch manifest, matches catalog skins to packages already in the cloud library, creates two SafelinkU gates per skin (one for the signed ZIP URL, one for the signed 3105 URL), and queues the public gate links for one-click apply/publish in admin. No package is uploaded and no MediaFire account is needed.
@@ -213,7 +227,7 @@ The public site is hosted on Cloudflare Pages project `jayscript` at https://jay
 python tools/site_deploy.py
 ```
 
-`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
+`site_deploy.py` stages only the public files (`index.html`, `_headers`, `_redirects`, `404.html`, `robots.txt`, `data/*.json`, `assets/css/style.css`, `assets/js/main.js`, `assets/js/theme-init.js`, `assets/js/rewarded-ads.js`, and `assets/art/`). **Admin files are never staged** (`admin.html`, `assets/js/admin.js`, `assets/css/admin.css`, `tools/`, `cloudflare/`, `.jayscript-local/`, `.wrangler/`); `assets/packs/` and package files are excluded too, and internal R2 metadata is stripped from the staged `data/catalog.json`. It deploys with Wrangler (`pages deploy ... --project-name jayscript --branch main --commit-dirty=true`) using the Wrangler login already on this PC.
 
 After deploying, verify `/admin.html` and `/assets/js/admin.js` return 404 on the live site.
 

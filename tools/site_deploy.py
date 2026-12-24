@@ -43,7 +43,7 @@ RAW_BASE = "https://raw.githubusercontent.com/Jaskls/skinvault/main/"
 
 PUBLIC_ROOT_FILES = ("index.html", "404.html", "robots.txt", "_headers", "_redirects")
 PUBLIC_DATA_FILES = ("catalog.json", "custom-skins.json", "availability.json")
-PUBLIC_SINGLE_ASSETS = ("css/style.css", "js/main.js", "js/theme-init.js")
+PUBLIC_SINGLE_ASSETS = ("css/style.css", "js/main.js", "js/theme-init.js", "js/rewarded-ads.js")
 PUBLIC_ASSET_DIRS = ("art",)
 PRIVATE_SKIN_FIELDS = ("r2", "size", "version", "publishedAt")
 SAFE_ASSET = re.compile(r"^assets/art/[a-z0-9][a-z0-9/_.-]*$")

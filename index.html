@@ -236,7 +236,40 @@
     </div>
   </div>
 
+  <div class="reward-gate" id="rewardGate" hidden>
+    <div class="reward-gate__backdrop" data-close-reward-gate></div>
+    <div class="reward-gate__panel" role="dialog" aria-modal="true" aria-labelledby="rewardTitle" aria-describedby="rewardDesc" data-state="offer" tabindex="-1">
+      <div class="reward-gate__head">
+        <span class="reward-gate__icon" aria-hidden="true"><svg class="ic"><use href="#icon-play"/></svg></span>
+        <div class="reward-gate__heading">
+          <p class="eyebrow">Ad-supported download</p>
+          <h2 id="rewardTitle">Unlock this download</h2>
+        </div>
+        <button class="icon-btn reward-gate__close" type="button" data-close-reward-gate aria-label="Close and cancel unlock">
+          <svg class="ic"><use href="#icon-close"/></svg>
+        </button>
+      </div>
+      <div class="reward-gate__body">
+        <p class="reward-gate__desc" id="rewardDesc">
+          <span id="rewardDescLead">Watch a short ad to unlock</span>
+          <strong id="rewardTarget">this download</strong>.
+        </p>
+        <div class="reward-gate__stage" id="rewardGateStage" hidden></div>
+        <p class="reward-gate__note" id="rewardNote">Ad-supported downloads keep the vault free. If you close the ad early, the download stays locked.</p>
+        <p class="reward-gate__status" id="rewardStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="reward-gate__actions">
+        <button class="btn btn--primary" type="button" id="rewardWatch">
+          <svg class="ic" aria-hidden="true"><use href="#icon-play"/></svg>
+          <span id="rewardWatchText">Watch ad &amp; unlock</span>
+        </button>
+        <button class="btn btn--outline" type="button" id="rewardDismiss">Not now</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/rewarded-ads.js" defer></script>
 </body>
 </html>

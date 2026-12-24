@@ -344,7 +344,7 @@
     const previewBtn = `<button class="btn btn--sm btn--glass" type="button" data-preview="${esc(`${skin.heroName} - ${skin.name}`)}"><svg class="ic" aria-hidden="true"><use href="#icon-play"/></svg>Preview</button>`;
     const fileName = (opt) => (opt.key === 'zip' ? 'ZIP file' : opt.key === '3105' ? '3105 file' : 'file');
     const getBtns = options.length
-      ? options.map((opt) => `<a class="skin-card__get" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer" aria-label="Download ${esc(skin.heroName)} ${esc(skin.name)} ${esc(fileName(opt))}">Download ${esc(fileName(opt))} <svg class="ic" aria-hidden="true"><use href="#icon-download"/></svg></a>`).join('')
+      ? options.map((opt) => `<a class="skin-card__get" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer" data-download-link data-skin-id="${esc(skin.id)}" data-kind="${esc(opt.key)}" data-kind-label="${esc(fileName(opt))}" data-skin-label="${esc(`${skin.heroName} — ${skin.name}`)}" aria-label="Download ${esc(skin.heroName)} ${esc(skin.name)} ${esc(fileName(opt))}">Download ${esc(fileName(opt))} <svg class="ic" aria-hidden="true"><use href="#icon-download"/></svg></a>`).join('')
       : (available
         ? `<button class="skin-card__get" type="button" data-download="${esc(`${skin.heroName} - ${skin.name}`)}">Download file <svg class="ic" aria-hidden="true"><use href="#icon-download"/></svg></button>`
         : `<span class="skin-card__get is-locked" title="This skin has not been published by the admin yet"><svg class="ic" aria-hidden="true"><use href="#icon-lock"/></svg>Not available</span>`);
@@ -539,7 +539,7 @@
         <div class="hero-slide__actions">
           ${available
             ? (options.length
-              ? options.map((opt) => `<a class="btn btn--gold" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer">Download ${esc(opt.label)} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
+              ? options.map((opt) => `<a class="btn btn--gold" href="${esc(opt.href)}" target="_blank" rel="noopener noreferrer" data-download-link data-skin-id="${esc(skin.id)}" data-kind="${esc(opt.key)}" data-kind-label="${esc(opt.label)}" data-skin-label="${esc(`${skin.heroName} — ${skin.name}`)}">Download ${esc(opt.label)} <svg class="ic"><use href="#icon-download"/></svg></a>`).join('')
               : `<button class="btn btn--gold" type="button" data-download="${esc(`${skin.heroName} — ${skin.name}`)}">Download skin <svg class="ic"><use href="#icon-download"/></svg></button>`)
             : '<button class="btn btn--gold" type="button" disabled aria-disabled="true">Not available <svg class="ic"><use href="#icon-lock"/></svg></button>'}
           <button class="btn btn--glass" type="button" data-hero-open="${esc(skin.hero)}"><svg class="ic"><use href="#icon-gem"/></svg>View hero</button>

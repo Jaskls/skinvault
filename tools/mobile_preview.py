@@ -43,6 +43,7 @@ PUBLIC_SINGLE_ASSETS = {
     "assets/css/style.css",
     "assets/js/main.js",
     "assets/js/theme-init.js",
+    "assets/js/rewarded-ads.js",
 }
 SAFE_ASSET = re.compile(r"^assets/art/[a-z0-9][a-z0-9/_.-]*$")
 PREVIEW_PAGE = "mobile-preview.html"
