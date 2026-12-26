@@ -2,7 +2,8 @@
 #
 # Separate Worker from the Jaycole injector runtime. It only reads packages
 # from the existing `jaycole-skins` bucket (plus a small `jayscript-extra`
-# bucket for packages not yet in the injector bucket) and never writes to R2.
+# bucket for packages not yet in the injector bucket) and prebuilt asset ZIPs
+# from the isolated `jayscript-zips` bucket. It never writes to R2.
 #
 # Deploy:
 #   wrangler deploy --config cloudflare/jayscript-downloads/wrangler.toml
@@ -22,6 +23,12 @@ bucket_name = "jaycole-skins"
 [[r2_buckets]]
 binding = "EXTRA"
 bucket_name = "jayscript-extra"
+
+# Private prebuilt asset ZIPs (unpacked files from each package, never raw
+# signed URLs). Kept separate from the package buckets.
+[[r2_buckets]]
+binding = "ZIPS"
+bucket_name = "jayscript-zips"
 
 # Per-IP, per-location abuse guard for signed downloads (60 requests/minute).
 [[ratelimits]]

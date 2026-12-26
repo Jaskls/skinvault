@@ -1,8 +1,9 @@
 /**
  * JayScript private download gateway.
  *
- * This Worker is isolated from the Jaycole injector runtime. It reads existing
- * packages from the private `jaycole-skins` R2 bucket; it has no write paths.
+ * This Worker is isolated from the Jaycole injector runtime. It only reads
+ * from private R2 buckets (existing packages plus prebuilt asset ZIPs); it has
+ * no write paths.
  *
  * URL shape:
  *   GET|HEAD /f/<skin-id>/<hmac-signature>.zip
@@ -12,9 +13,11 @@
  * DOWNLOAD_SIGNING_KEY. Requests without a valid signature get a plain 404.
  * There is no catalogue, listing, CORS, or public R2 URL.
  *
- * ZIPs are streamed on the fly: a stored ZIP header + the `.3105` object +
- * the central directory. CRC32 and sizes come from manifest.json so the Worker
- * does not have to burn CPU hashing hundreds of megabytes per download.
+ * `.3105` requests stream the package object from the private package buckets.
+ * `.zip` requests stream a prebuilt asset ZIP (the package's files unpacked
+ * under the `Art/`, `Audio/`, `UI/` asset tree) from the separate private
+ * `jayscript-zips` bucket. Existing signed gate URLs keep the same shape and
+ * HMAC verification for both kinds.
  */
 
 import MANIFEST from "./manifest.json";
@@ -23,8 +26,6 @@ const ITEMS = (MANIFEST && MANIFEST.items && typeof MANIFEST.items === "object")
   ? MANIFEST.items
   : {};
 const PATH_RE = /^\/f\/([a-z0-9][a-z0-9-]{0,79})\/([A-Za-z0-9_-]{43})\.(zip|3105)$/;
-const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
-const DOS_TIME = 0;
 
 export default {
   async fetch(request, env) {
@@ -85,18 +86,24 @@ async function locate(env, key) {
 }
 
 async function serveHead(request, env, item, kind) {
+  if (kind === "zip") {
+    const key = zipObjectKey(item);
+    if (!key || !env.ZIPS) return unavailable();
+    const zipped = await env.ZIPS.head(key);
+    if (!zipped) return unavailable();
+    return new Response(null, {
+      status: 200,
+      headers: {
+        ...responseHeaders(item.zipName, "application/zip", zipped.size),
+        "Accept-Ranges": "bytes",
+      },
+    });
+  }
+
   const located = await locate(env, item.key);
   if (!located) return notFound();
   if (located.head.size !== item.size) return unavailable();
 
-  if (kind === "zip") {
-    const zip = zipLayout(item.v3105Name, item.size, item.crc32);
-    if (!zip) return unavailable();
-    return new Response(null, {
-      status: 200,
-      headers: responseHeaders(item.zipName, "application/zip", zip.total),
-    });
-  }
   return new Response(null, {
     status: 200,
     headers: {
@@ -154,132 +161,64 @@ async function servePackage(request, env, item) {
   });
 }
 
-async function serveZip(request, env, item) {
-  const located = await locate(env, item.key);
-  if (!located) return notFound();
-  if (located.head.size !== item.size) return unavailable();
-
-  const layout = zipLayout(item.v3105Name, item.size, item.crc32);
-  if (!layout) return unavailable();
-
-  const object = await located.binding.get(item.key);
-  if (!object) return notFound();
-  if (object.size !== item.size) return unavailable();
-
-  const headers = responseHeaders(item.zipName, "application/zip", layout.total);
-  if (request.method === "HEAD") {
-    return new Response(null, { status: 200, headers });
-  }
-
-  const stream = zipStream(layout, object.body);
-  return new Response(stream, { status: 200, headers });
-}
-
-/* -------------------------------------------------------------- ZIP stream */
-
-function zipLayout(name, size, crc32) {
+function zipObjectKey(item) {
+  if (!item) return null;
   if (
-    typeof name !== "string" ||
-    !name ||
-    !Number.isSafeInteger(size) ||
-    size < 0 ||
-    size > 0xfffffffe ||
-    !Number.isFinite(crc32)
+    typeof item.zipKey === "string" &&
+    item.zipKey &&
+    !item.zipKey.startsWith("/") &&
+    !item.zipKey.includes("..")
   ) {
-    return null;
+    return item.zipKey;
   }
-  const nameBytes = new TextEncoder().encode(name);
-  if (!nameBytes.length || nameBytes.length > 0xffff) return null;
-
-  const crc = crc32 >>> 0;
-  const localSize = 30 + nameBytes.length;
-  const centralSize = 46 + nameBytes.length;
-  const centralOffset = localSize + size;
-  const eocdSize = 22;
-  const total = centralOffset + centralSize + eocdSize;
-  if (!Number.isSafeInteger(total)) return null;
-
-  const header = new Uint8Array(localSize);
-  const hv = new DataView(header.buffer);
-  hv.setUint32(0, 0x04034b50, true); // local file header signature
-  hv.setUint16(4, 20, true); // version needed
-  hv.setUint16(6, 0x0800, true); // UTF-8 filename
-  hv.setUint16(8, 0, true); // stored (no compression)
-  hv.setUint16(10, DOS_TIME, true);
-  hv.setUint16(12, DOS_DATE, true);
-  hv.setUint32(14, crc, true);
-  hv.setUint32(18, size, true); // compressed size
-  hv.setUint32(22, size, true); // uncompressed size
-  hv.setUint16(26, nameBytes.length, true);
-  hv.setUint16(28, 0, true);
-  header.set(nameBytes, 30);
-
-  const trailer = new Uint8Array(centralSize + eocdSize);
-  const cv = new DataView(trailer.buffer);
-  // Central directory header.
-  cv.setUint32(0, 0x02014b50, true);
-  cv.setUint16(4, 20, true); // version made by
-  cv.setUint16(6, 20, true); // version needed
-  cv.setUint16(8, 0x0800, true);
-  cv.setUint16(10, 0, true);
-  cv.setUint16(12, DOS_TIME, true);
-  cv.setUint16(14, DOS_DATE, true);
-  cv.setUint32(16, crc, true);
-  cv.setUint32(20, size, true);
-  cv.setUint32(24, size, true);
-  cv.setUint16(28, nameBytes.length, true);
-  cv.setUint16(30, 0, true); // extra length
-  cv.setUint16(32, 0, true); // comment length
-  cv.setUint16(34, 0, true); // disk number start
-  cv.setUint16(36, 0, true); // internal attrs
-  cv.setUint32(38, 0, true); // external attrs
-  cv.setUint32(42, 0, true); // local header offset
-  trailer.set(nameBytes, 46);
-
-  // End of central directory record.
-  const e = centralSize;
-  cv.setUint32(e, 0x06054b50, true);
-  cv.setUint16(e + 4, 0, true);
-  cv.setUint16(e + 6, 0, true);
-  cv.setUint16(e + 8, 1, true);
-  cv.setUint16(e + 10, 1, true);
-  cv.setUint32(e + 12, centralSize, true);
-  cv.setUint32(e + 16, centralOffset, true);
-  cv.setUint16(e + 20, 0, true);
-
-  return { header, trailer, total };
+  if (
+    typeof item.sourceRow === "string" &&
+    /^[A-Za-z0-9_-]{1,120}$/.test(item.sourceRow)
+  ) {
+    return `v1/zip/${item.sourceRow}.zip`;
+  }
+  return null;
 }
 
-function zipStream(layout, body) {
-  // FixedLengthStream keeps Content-Length intact and aborts if the R2 object
-  // ever ends up shorter or longer than the manifest says.
-  const { readable, writable } = new FixedLengthStream(layout.total);
-  const writer = writable.getWriter();
-  const reader = body.getReader();
-  (async () => {
-    try {
-      await writer.write(layout.header);
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value && value.byteLength) await writer.write(value);
-      }
-      await writer.write(layout.trailer);
-      await writer.close();
-    } catch (error) {
-      try {
-        await reader.cancel();
-      } catch {
-        // ignore
-      }
-      try {
-        await writer.abort(error);
-      } catch {
-        // ignore
-      }
-    }
-  })();
-  return readable;
+async function serveZip(request, env, item) {
+  const key = zipObjectKey(item);
+  if (!key || !env.ZIPS) return unavailable();
+  const head = await env.ZIPS.head(key);
+  if (!head) return unavailable();
+
+  const size = head.size;
+  const range = parseRange(request.headers.get("range"), size);
+  if (range === "invalid") {
+    return new Response(null, {
+      status: 416,
+      headers: {
+        ...baseHeaders(),
+        "Content-Range": `bytes */${size}`,
+        "Accept-Ranges": "bytes",
+      },
+    });
+  }
+
+  const partial = range !== "full";
+  const start = partial ? range.start : 0;
+  const end = partial ? range.end : size - 1;
+  const length = end - start + 1;
+  const headers = {
+    ...responseHeaders(item.zipName, "application/zip", length),
+    "Accept-Ranges": "bytes",
+  };
+  if (partial) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+
+  const object = partial
+    ? await env.ZIPS.get(key, { range: { offset: start, length } })
+    : await env.ZIPS.get(key);
+  if (!object) return unavailable();
+  if (object.size !== size) return unavailable();
+
+  return new Response(object.body, {
+    status: partial ? 206 : 200,
+    headers,
+  });
 }
 
 /* ---------------------------------------------------------------- security */

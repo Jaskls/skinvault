@@ -2,12 +2,14 @@
 
 Reads the local Jaycole SQLite catalog and package files, maps each published
 skin to its JayScript catalog id, verifies the local package hash, computes
-CRC32 + size for on-the-fly ZIP headers, and writes:
+CRC32 + size for `.3105` integrity checks, records the matching prebuilt asset
+ZIP key, and writes:
 
     cloudflare/jayscript-downloads/manifest.json
 
 This tool only reads local files. It never reads or writes R2, and it does not
-touch the existing Jaycole Worker or bucket.
+touch the existing Jaycole Worker or bucket. The asset ZIPs themselves are
+built and uploaded by tools/build_cloud_zips.py.
 """
 
 from __future__ import annotations
@@ -116,6 +118,7 @@ def build(sqlite_path: Path, out_path: Path, *, verify_sha: bool = True) -> dict
             "crc32": crc,
             "sha256": sha,
             "zipName": f"{slug}.zip",
+            "zipKey": f"v1/zip/{row['id']}.zip",
             "v3105Name": f"{slug}.3105",
             "matchedBy": how,
             "sourceRow": row["id"],

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T05:19:46Z",
+  "generatedAt": "2026-12-26T02:57:37Z",
   "count": 165,
   "totalBytes": 8168557931,
   "items": {
@@ -10,6 +10,7 @@
       "crc32": 3821514925,
       "sha256": "24746ec461e13e6ff7b3d7df1db711b6f454a156a1f8cd5bbdf17add5ec1dde4",
       "zipName": "dyrroth-guile.zip",
+      "zipKey": "v1/zip/gh-dyrroth-street-fighter.zip",
       "v3105Name": "dyrroth-guile.3105",
       "matchedBy": "id",
       "sourceRow": "gh-dyrroth-street-fighter"
@@ -20,6 +21,7 @@
       "crc32": 291101528,
       "sha256": "2fab4e74b8942625cbed83c167b7da6faa7cc056863226201f56c9f7fa28b3dd",
       "zipName": "moskov-harbinger-of-chaos.zip",
+      "zipKey": "v1/zip/gh-moskov-collector.zip",
       "v3105Name": "moskov-harbinger-of-chaos.3105",
       "matchedBy": "id",
       "sourceRow": "gh-moskov-collector"
@@ -30,6 +32,7 @@
       "crc32": 3709050075,
       "sha256": "c0d2ff296d750eefe68c7f377e87e5de697713cc7a7181a5bcc3f8a81a95698b",
       "zipName": "zilong-avatar-aang.zip",
+      "zipKey": "v1/zip/gh-zilong-avatar-aang.zip",
       "v3105Name": "zilong-avatar-aang.3105",
       "matchedBy": "id",
       "sourceRow": "gh-zilong-avatar-aang"
@@ -40,6 +43,7 @@
       "crc32": 2001112974,
       "sha256": "86db9207c9c75aea1f0ff348bba1b76adbb8e4910a4bc74dc1ffa8bfb5c180cb",
       "zipName": "bane-mr-crabs.zip",
+      "zipKey": "v1/zip/mr-crabs.zip",
       "v3105Name": "bane-mr-crabs.3105",
       "matchedBy": "id",
       "sourceRow": "mr-crabs"
@@ -50,6 +54,7 @@
       "crc32": 3591916230,
       "sha256": "cf8bfd70c690905893a965d52291df67da22176f05f371ef15f3647105412c99",
       "zipName": "aamon-vessel-of-deceit.zip",
+      "zipKey": "v1/zip/source-aamon-1095.zip",
       "v3105Name": "aamon-vessel-of-deceit.3105",
       "matchedBy": "id",
       "sourceRow": "source-aamon-1095"
@@ -60,6 +65,7 @@
       "crc32": 3538491931,
       "sha256": "fbe21ac95a3f5b1063a4e99a0c6a72b80d10e5812e4710bf61ab8b44d5c8d906",
       "zipName": "aldous-king-of-supremacy.zip",
+      "zipKey": "v1/zip/gh-aldous-m1.zip",
       "v3105Name": "aldous-king-of-supremacy.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aldous-m1"
@@ -70,6 +76,7 @@
       "crc32": 3273238244,
       "sha256": "429706493cec4e47335f216fa03a00a44b25dd3ae0fb12171b6408ec0e4e4507",
       "zipName": "aldous-realm-watcher.zip",
+      "zipKey": "v1/zip/gh-aldous-collector.zip",
       "v3105Name": "aldous-realm-watcher.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aldous-collector"
@@ -80,6 +87,7 @@
       "crc32": 154030955,
       "sha256": "cb400910970baefbf0cd9450a87322b2590514bfcd288e10c992e8fb2a3fe7fa",
       "zipName": "aldous-starscream.zip",
+      "zipKey": "v1/zip/gh-aldous-transformers.zip",
       "v3105Name": "aldous-starscream.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aldous-transformers"
@@ -90,6 +98,7 @@
       "crc32": 3817508232,
       "sha256": "e558cf9868fa2ef0eaeffa7c131f89765e9ea44704b90f68be3b8deef12ba914",
       "zipName": "aldous-mistbender-aldous.zip",
+      "zipKey": "v1/zip/gh-aldous-mistbender.zip",
       "v3105Name": "aldous-mistbender-aldous.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aldous-mistbender"
@@ -100,6 +109,7 @@
       "crc32": 147201083,
       "sha256": "603a39bbddc98cbd8ce9e565598c2b785e166ef1b11800e46458969d22fbb94d",
       "zipName": "alice-wizardry-teacher.zip",
+      "zipKey": "v1/zip/gh-alice-luckybox.zip",
       "v3105Name": "alice-wizardry-teacher.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alice-luckybox"
@@ -110,6 +120,7 @@
       "crc32": 3067918828,
       "sha256": "45234360cca03f178d71ca5e191918e665cad95c10584131f42dddc60b774e86",
       "zipName": "alice-dreaming-monarch.zip",
+      "zipKey": "v1/zip/gh-alice-collector.zip",
       "v3105Name": "alice-dreaming-monarch.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alice-collector"
@@ -120,6 +131,7 @@
       "crc32": 1764764816,
       "sha256": "7537415169fbab7964abec72eaaf42b4917dc6c2c75c6759b191d9b1a9c6c858",
       "zipName": "alpha-edict-of-the-sands.zip",
+      "zipKey": "v1/zip/gh-alpha-epic.zip",
       "v3105Name": "alpha-edict-of-the-sands.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alpha-epic"
@@ -130,6 +142,7 @@
       "crc32": 2644214885,
       "sha256": "3a2173fc0be19e51c14fdbe82c016447ab31a1f7b3916daf18d940a4def21fb7",
       "zipName": "alpha-onimusha-commander.zip",
+      "zipKey": "v1/zip/gh-alpha-luckybox.zip",
       "v3105Name": "alpha-onimusha-commander.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alpha-luckybox"
@@ -140,6 +153,7 @@
       "crc32": 4169480497,
       "sha256": "27727bbe1fe97207409daac1a88206436b0eeef913f62bd6b9880b8871363e21",
       "zipName": "alpha-general-void.zip",
+      "zipKey": "v1/zip/gh-alpha-abyss.zip",
       "v3105Name": "alpha-general-void.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alpha-abyss"
@@ -150,6 +164,7 @@
       "crc32": 4121691398,
       "sha256": "12715a3b419abc953e58cb6c321e7ac88f9bb515657e7612c8abcc9b4a3932da",
       "zipName": "alpha-mecha-king-perseus.zip",
+      "zipKey": "v1/zip/gh-alpha-collector.zip",
       "v3105Name": "alpha-mecha-king-perseus.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alpha-collector"
@@ -160,6 +175,7 @@
       "crc32": 1130813485,
       "sha256": "5efac700d2b691e1cb41da59cb17f8fb6a390bd3ecc504be020cff1c343431e2",
       "zipName": "alpha-revenant-of-roses.zip",
+      "zipKey": "v1/zip/source-alpha-289.zip",
       "v3105Name": "alpha-revenant-of-roses.3105",
       "matchedBy": "id",
       "sourceRow": "source-alpha-289"
@@ -170,6 +186,7 @@
       "crc32": 1632253937,
       "sha256": "86a038831c2ac1390a70bba9fde731e648e9bccca1bb2f03736d31081836193f",
       "zipName": "alucard-child-of-the-fall.zip",
+      "zipKey": "v1/zip/gh-alucard-luckybox.zip",
       "v3105Name": "alucard-child-of-the-fall.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alucard-luckybox"
@@ -180,6 +197,7 @@
       "crc32": 2449781131,
       "sha256": "16e404a812eccd0a440a7ed8bff710a8c7d5395c70d84d873d35deb3ad73e7e9",
       "zipName": "alucard-obsidian-blade.zip",
+      "zipKey": "v1/zip/gh-alucard-legend.zip",
       "v3105Name": "alucard-obsidian-blade.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alucard-legend"
@@ -190,6 +208,7 @@
       "crc32": 1512259347,
       "sha256": "d26b977856dfc29d81d655694eac9a58d76c5ddb5f58f81401e607540fa23a26",
       "zipName": "alucard-lightborn-striker.zip",
+      "zipKey": "v1/zip/gh-alucard-lightborn.zip",
       "v3105Name": "alucard-lightborn-striker.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alucard-lightborn"
@@ -200,6 +219,7 @@
       "crc32": 810596918,
       "sha256": "32f5d6b77fcfbfc18bd7639c6cca94b38cad02c60c9abbfa9bb4f06f028f4315",
       "zipName": "alucard-obi-wan-kenobi.zip",
+      "zipKey": "v1/zip/gh-alucard-star-wars.zip",
       "v3105Name": "alucard-obi-wan-kenobi.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-alucard-star-wars"
@@ -210,6 +230,7 @@
       "crc32": 1066400215,
       "sha256": "e01e781b8c5adb4ed1f58f666f9a22a9095cef68bca9e017b382e05d2afaddf9",
       "zipName": "angela-avatar-of-time.zip",
+      "zipKey": "v1/zip/gh-angela-annual-starlight.zip",
       "v3105Name": "angela-avatar-of-time.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-angela-annual-starlight"
@@ -220,6 +241,7 @@
       "crc32": 3680763198,
       "sha256": "90ba5565a27a11573d8af1993499d00279081e5cb3f0eefb46d7b6ec5896dd5c",
       "zipName": "angela-strings-of-fate.zip",
+      "zipKey": "v1/zip/gh-angela-kishin-densetsu.zip",
       "v3105Name": "angela-strings-of-fate.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-angela-kishin-densetsu"
@@ -230,6 +252,7 @@
       "crc32": 2406340733,
       "sha256": "b6954dbd73dc64cba2464c52c00995fe90b7380d19899d3bfcd72ce638c5725b",
       "zipName": "angela-heartstring.zip",
+      "zipKey": "v1/zip/gh-angela-sanrio.zip",
       "v3105Name": "angela-heartstring.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-angela-sanrio"
@@ -240,6 +263,7 @@
       "crc32": 2633706463,
       "sha256": "8df11e75393ed022140407eba447f6d4979c3d32c111e9b753f4493e23e26e0c",
       "zipName": "angela-cyber-cherubin.zip",
+      "zipKey": "v1/zip/gh-angela-aspirants.zip",
       "v3105Name": "angela-cyber-cherubin.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-angela-aspirants"
@@ -250,6 +274,7 @@
       "crc32": 1158633766,
       "sha256": "7253e00c47a355a492c8bdfefbbed7e38e111e6e507728713f47f970305ed0b8",
       "zipName": "argus-raiden-maru.zip",
+      "zipKey": "v1/zip/source-argus-459.zip",
       "v3105Name": "argus-raiden-maru.3105",
       "matchedBy": "id",
       "sourceRow": "source-argus-459"
@@ -260,6 +285,7 @@
       "crc32": 3642855249,
       "sha256": "e19e76af8ef58d78abd02d4df691ce8d29b70e34ccfc444bba0f3d54be136133",
       "zipName": "aurora-aquarius.zip",
+      "zipKey": "v1/zip/gh-aurora-zodiac-aquarius.zip",
       "v3105Name": "aurora-aquarius.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aurora-zodiac-aquarius"
@@ -270,6 +296,7 @@
       "crc32": 934363350,
       "sha256": "6143181093c53630cdf903d09b88fe58c2f59b58de7ba6ef0c202d9ae3b8501d",
       "zipName": "aurora-kula-diamond.zip",
+      "zipKey": "v1/zip/gh-aurora-kof.zip",
       "v3105Name": "aurora-kula-diamond.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aurora-kof"
@@ -280,6 +307,7 @@
       "crc32": 2915807594,
       "sha256": "02caecadf5efaa2b4e1b12912d33dea083531bff5de5a10bb44ea9ec75cab2a2",
       "zipName": "aurora-veil-of-the-celestials.zip",
+      "zipKey": "v1/zip/gh-aurora-collector.zip",
       "v3105Name": "aurora-veil-of-the-celestials.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-aurora-collector"
@@ -290,6 +318,7 @@
       "crc32": 2012891182,
       "sha256": "45b0aab9cedd4631537c8e8368bcec1b66f71f44f6cd057a5f24ce7f97aad5a3",
       "zipName": "badang-leo.zip",
+      "zipKey": "v1/zip/gh-badang-zodiac.zip",
       "v3105Name": "badang-leo.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-badang-zodiac"
@@ -300,6 +329,7 @@
       "crc32": 1511651374,
       "sha256": "cae3d0dbe5f981eb28bacb9630522a5335275745fabbf771294b00c5f6be2471",
       "zipName": "badang-fist-of-zen.zip",
+      "zipKey": "v1/zip/gh-badang-collector.zip",
       "v3105Name": "badang-fist-of-zen.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-badang-collector"
@@ -310,6 +340,7 @@
       "crc32": 2687376920,
       "sha256": "deee297fe6293ed5d792a1882d88f70fca68b315b1eab3aa261ad50c2ea926b4",
       "zipName": "badang-quantum-commando.zip",
+      "zipKey": "v1/zip/gh-badang-mpl.zip",
       "v3105Name": "badang-quantum-commando.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-badang-mpl"
@@ -320,6 +351,7 @@
       "crc32": 619389983,
       "sha256": "d52df31e5c2d9fe8b3fb8512c06b354dbcd34c741f1874d2fe9cdb8c1e93dbc9",
       "zipName": "balmond-god-of-mountains.zip",
+      "zipKey": "v1/zip/gh-balmond-collector.zip",
       "v3105Name": "balmond-god-of-mountains.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-balmond-collector"
@@ -330,6 +362,7 @@
       "crc32": 2981570408,
       "sha256": "c91840ad4b78744b7b9fa27a0a9270df89e8d1b6c498cd13f984cb6845e2cfef",
       "zipName": "balmond-vulcan-lionheart.zip",
+      "zipKey": "v1/zip/gh-balmond-collector-titans.zip",
       "v3105Name": "balmond-vulcan-lionheart.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-balmond-collector-titans"
@@ -340,6 +373,7 @@
       "crc32": 410411116,
       "sha256": "bd36064c51e179fa8d7f4ba372bc3f79026ed38fe0e90b126240ac7790d94348",
       "zipName": "beatrix-stellar-briliance.zip",
+      "zipKey": "v1/zip/source-beatrix-1056.zip",
       "v3105Name": "beatrix-stellar-briliance.3105",
       "matchedBy": "id",
       "sourceRow": "source-beatrix-1056"
@@ -350,6 +384,7 @@
       "crc32": 1039113065,
       "sha256": "2135e391622e6567ecbce0bc9dfabecc30ce59fc1c5f594173dc5822072e48dd",
       "zipName": "belerick-arbiter-of-stars.zip",
+      "zipKey": "v1/zip/gh-belerick-epic.zip",
       "v3105Name": "belerick-arbiter-of-stars.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-belerick-epic"
@@ -360,6 +395,7 @@
       "crc32": 3220224465,
       "sha256": "62ecb409e968577456a53ffed94ea9f6230b1c05b0c343ce0af93f9d2c83559d",
       "zipName": "belerick-smouldering-fortress.zip",
+      "zipKey": "v1/zip/gh-belerick-starlight.zip",
       "v3105Name": "belerick-smouldering-fortress.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-belerick-starlight"
@@ -370,6 +406,7 @@
       "crc32": 1095712516,
       "sha256": "6d55076345ce9b0a3a9474023dd3d1653185a767f29fbbd9dde58ad0e2cb0549",
       "zipName": "brody-neobeast-brody.zip",
+      "zipKey": "v1/zip/source-brody-1008.zip",
       "v3105Name": "brody-neobeast-brody.3105",
       "matchedBy": "id",
       "sourceRow": "source-brody-1008"
@@ -380,6 +417,7 @@
       "crc32": 2490336710,
       "sha256": "2e85e03c6bcd1611671bb8176e88dcea1270097878dded887cced6ce90ae4510",
       "zipName": "chang-e-tech-tensai.zip",
+      "zipKey": "v1/zip/gh-chang-e-aspirants.zip",
       "v3105Name": "chang-e-tech-tensai.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-chang-e-aspirants"
@@ -390,6 +428,7 @@
       "crc32": 2753935909,
       "sha256": "ad3c51b5f9f64f40ed51b1fc2bb061f2e126d12f69964300da2cdd9dfca32e5f",
       "zipName": "chou-libra-shiryu.zip",
+      "zipKey": "v1/zip/gh-chou-saint-seiya-libra.zip",
       "v3105Name": "chou-libra-shiryu.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-chou-saint-seiya-libra"
@@ -400,6 +439,7 @@
       "crc32": 2995711169,
       "sha256": "7199e93982f960153e4b4a4f5261e3c20d726c2bda3c63b4d9ca079ac40490e6",
       "zipName": "chou-echo.zip",
+      "zipKey": "v1/zip/gh-chou-champion.zip",
       "v3105Name": "chou-echo.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-chou-champion"
@@ -410,6 +450,7 @@
       "crc32": 1839205233,
       "sha256": "140f9067bcb377ff620ea9af9d3cc879d8c79ed10e4bdd8098e4155b99801245",
       "zipName": "chou-dragon-boy.zip",
+      "zipKey": "v1/zip/gh-chou-luckybox.zip",
       "v3105Name": "chou-dragon-boy.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-chou-luckybox"
@@ -420,6 +461,7 @@
       "crc32": 827857027,
       "sha256": "0bef5bf82a28e734c950878d88c293d485756bd0c450d5e55dfe57a614392b4d",
       "zipName": "chou-iori-yagami.zip",
+      "zipKey": "v1/zip/gh-chou-kof.zip",
       "v3105Name": "chou-iori-yagami.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-chou-kof"
@@ -430,6 +472,7 @@
       "crc32": 1645847960,
       "sha256": "ba878b9ebf3c571a10e18062192140c661fcd636060d87b17cc0c5c046e354bf",
       "zipName": "claude-cosmic-blaze.zip",
+      "zipKey": "v1/zip/source-claude-106512.zip",
       "v3105Name": "claude-cosmic-blaze.3105",
       "matchedBy": "id",
       "sourceRow": "source-claude-106512"
@@ -440,6 +483,7 @@
       "crc32": 2609380366,
       "sha256": "682d18467a62594e126004a58ecc59d2d002d62daa2d099f8e5025995d62a4e4",
       "zipName": "claude-bad-bro.zip",
+      "zipKey": "v1/zip/gh-claude-sanrio.zip",
       "v3105Name": "claude-bad-bro.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-claude-sanrio"
@@ -450,6 +494,7 @@
       "crc32": 1157293105,
       "sha256": "a50a4bbe877d0f5b9018e3bffca4b7248b8c0c4d61cf969f7d12b3b7f26e7cba",
       "zipName": "clint-vessel-of-ruin.zip",
+      "zipKey": "v1/zip/gh-clint-soul-vessel.zip",
       "v3105Name": "clint-vessel-of-ruin.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-clint-soul-vessel"
@@ -460,6 +505,7 @@
       "crc32": 3839668600,
       "sha256": "d15b00852b1a9112ad1bfcd2436ffa83e71d63b874c041cc0ef3b1339bf3d76a",
       "zipName": "clint-shadow-omen.zip",
+      "zipKey": "v1/zip/gh-clint-m2.zip",
       "v3105Name": "clint-shadow-omen.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-clint-m2"
@@ -470,6 +516,7 @@
       "crc32": 3609205794,
       "sha256": "c88a3ad52e4d74aae4f303d5efca8a85877a27be17771e7c4847f3be581a5733",
       "zipName": "clint-crimson-blast.zip",
+      "zipKey": "v1/zip/gh-clint-collector.zip",
       "v3105Name": "clint-crimson-blast.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-clint-collector"
@@ -480,6 +527,7 @@
       "crc32": 152376065,
       "sha256": "ccd0a67d8ec5bda15770980850597eb7a43b53b3abf436a84172e0fed5fbd284",
       "zipName": "cyclops-spongebob.zip",
+      "zipKey": "v1/zip/gh-cyclops-spongebob.zip",
       "v3105Name": "cyclops-spongebob.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-cyclops-spongebob"
@@ -490,6 +538,7 @@
       "crc32": 1687778590,
       "sha256": "92d1d7b605fa25a47cf46b38c8a784fa787d389e1152086673367381fb84cabf",
       "zipName": "cyclops-master-yoda.zip",
+      "zipKey": "v1/zip/gh-cyclops-star-wars.zip",
       "v3105Name": "cyclops-master-yoda.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-cyclops-star-wars"
@@ -500,6 +549,7 @@
       "crc32": 2753465920,
       "sha256": "97d623d5cc9c0f4c9398ca0d0c24cdb54028b98024ad5e98a3d024c9ac3bd62a",
       "zipName": "cyclops-yokai-warlock.zip",
+      "zipKey": "v1/zip/gh-cyclops-collector.zip",
       "v3105Name": "cyclops-yokai-warlock.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-cyclops-collector"
@@ -510,6 +560,7 @@
       "crc32": 2284456718,
       "sha256": "880a60ea6bcc518b6fd99362b2603d468ed019be086317da05103e642f8657c2",
       "zipName": "dyrroth-orochi-chris.zip",
+      "zipKey": "v1/zip/gh-dyrroth-kof.zip",
       "v3105Name": "dyrroth-orochi-chris.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-dyrroth-kof"
@@ -520,6 +571,7 @@
       "crc32": 2130110733,
       "sha256": "ff6b56de3159d4437ee9716643eb174b6e46b2e55b7089668caf37088196a312",
       "zipName": "dyrroth-naraka-flame.zip",
+      "zipKey": "v1/zip/gh-dyrroth-collector.zip",
       "v3105Name": "dyrroth-naraka-flame.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-dyrroth-collector"
@@ -530,6 +582,7 @@
       "crc32": 2826635930,
       "sha256": "69135e711b6fa1145ddd8df71d528599c760232ecd33b654092677120661c32a",
       "zipName": "dyrroth-gon.zip",
+      "zipKey": "v1/zip/gh-dyrroth-hunter.zip",
       "v3105Name": "dyrroth-gon.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-dyrroth-hunter"
@@ -540,6 +593,7 @@
       "crc32": 4126739711,
       "sha256": "102c554193c85a97538ed88306a7d97ad4d05a342de7ba438bf53b5dcbbfad3f",
       "zipName": "eudora-midnight-s-allure.zip",
+      "zipKey": "v1/zip/gh-eudora-covenant.zip",
       "v3105Name": "eudora-midnight-s-allure.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-eudora-covenant"
@@ -550,6 +604,7 @@
       "crc32": 1737287197,
       "sha256": "689c8772d01e30f864b5a9c780221aa423976bab09536c0e909563ab5a34382f",
       "zipName": "eudora-emerald-enchantress.zip",
+      "zipKey": "v1/zip/gh-eudora-luckybox.zip",
       "v3105Name": "eudora-emerald-enchantress.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-eudora-luckybox"
@@ -560,6 +615,7 @@
       "crc32": 3279257256,
       "sha256": "14fde6018cb840692be3cd73c188eede439b6683ae3a9e52d335d881f4e1a315",
       "zipName": "eudora-atomic-pop-eudora.zip",
+      "zipKey": "v1/zip/gh-eudora-atomic-pop.zip",
       "v3105Name": "eudora-atomic-pop-eudora.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-eudora-atomic-pop"
@@ -570,6 +626,7 @@
       "crc32": 3551462298,
       "sha256": "36fb556079668554c70ac94e173025a9c3a36eb30956ae02a73d9cb9af9ab4f3",
       "zipName": "fanny-blade-of-kibou.zip",
+      "zipKey": "v1/zip/source-fanny-101710.zip",
       "v3105Name": "fanny-blade-of-kibou.3105",
       "matchedBy": "id",
       "sourceRow": "source-fanny-101710"
@@ -580,6 +637,7 @@
       "crc32": 3079269644,
       "sha256": "6003a26313a4898899ac7376c4187781f7ab230d97f5821be13eece601e8c9f8",
       "zipName": "fanny-heart-afloat.zip",
+      "zipKey": "v1/zip/gh-fanny-heart-afloat.zip",
       "v3105Name": "fanny-heart-afloat.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-heart-afloat"
@@ -590,6 +648,7 @@
       "crc32": 427304549,
       "sha256": "e843bacb9588fa93d6e8394ea01fdfb04b932f00746fac626a4744b3d8223c4a",
       "zipName": "fanny-mikasa.zip",
+      "zipKey": "v1/zip/gh-fanny-aot.zip",
       "v3105Name": "fanny-mikasa.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-aot"
@@ -600,6 +659,7 @@
       "crc32": 210490407,
       "sha256": "1349ea51c92582f29949cadf7038cea60732b612cd0676e091a6034d6b659ee8",
       "zipName": "fanny-galactic-starhawk.zip",
+      "zipKey": "v1/zip/source-fanny-101713.zip",
       "v3105Name": "fanny-galactic-starhawk.3105",
       "matchedBy": "id",
       "sourceRow": "source-fanny-101713"
@@ -610,6 +670,7 @@
       "crc32": 908974023,
       "sha256": "4ff65e46ff6541c98e5cd72b98ff7ff034935aec0e4511c6aa77fe0e9f9260d1",
       "zipName": "fanny-p-ace-fanny.zip",
+      "zipKey": "v1/zip/gh-fanny-p-ace.zip",
       "v3105Name": "fanny-p-ace-fanny.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-p-ace"
@@ -620,6 +681,7 @@
       "crc32": 3587970001,
       "sha256": "f17fa90c8276900f6af54c162a4fa41d1691733ce8e3c59e635849f9b682b7d3",
       "zipName": "fanny-skylark.zip",
+      "zipKey": "v1/zip/gh-fanny-luckybox.zip",
       "v3105Name": "fanny-skylark.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-luckybox"
@@ -630,6 +692,7 @@
       "crc32": 3222090686,
       "sha256": "a6166bc08a5b979f7e9c5a4656319acb832a96c3ad65ddda08fcf1dcc71af714",
       "zipName": "fanny-lightborn-ranger.zip",
+      "zipKey": "v1/zip/gh-fanny-lightborn.zip",
       "v3105Name": "fanny-lightborn-ranger.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-lightborn"
@@ -640,6 +703,7 @@
       "crc32": 3817957607,
       "sha256": "dc088f63be91d26596098be5585a61e4a34d33db11cae053f436a425ecf84a5f",
       "zipName": "fanny-christmas-carnival.zip",
+      "zipKey": "v1/zip/gh-fanny-christmas.zip",
       "v3105Name": "fanny-christmas-carnival.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fanny-christmas"
@@ -650,6 +714,7 @@
       "crc32": 4065728917,
       "sha256": "50704b153a2910703771047c287e5c892c5cf8a2e50b67a4304527ea0bdcad2d",
       "zipName": "floryn-fluffy-dream.zip",
+      "zipKey": "v1/zip/gh-floryn-sanrio.zip",
       "v3105Name": "floryn-fluffy-dream.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-floryn-sanrio"
@@ -660,6 +725,7 @@
       "crc32": 1472274980,
       "sha256": "5dc1ca548098962326452b89f8117fc703ec239cb2eb81d031d0d317459fad2e",
       "zipName": "floryn-herald-of-autumn.zip",
+      "zipKey": "v1/zip/gh-floryn-eternal-seasons.zip",
       "v3105Name": "floryn-herald-of-autumn.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-floryn-eternal-seasons"
@@ -670,6 +736,7 @@
       "crc32": 1881591779,
       "sha256": "75c2384ffb2a9051ed149833a20f200957076048e09a0199681fa432374f44a4",
       "zipName": "fredrinn-neobeast-fredrinn.zip",
+      "zipKey": "v1/zip/gh-fredrinn-neobeat.zip",
       "v3105Name": "fredrinn-neobeast-fredrinn.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-fredrinn-neobeat"
@@ -680,6 +747,7 @@
       "crc32": 106150635,
       "sha256": "f7f0e6e2f43a6d3fb68a3439e7392e1a5c118e047b1a50c5e512093d9a06725b",
       "zipName": "freya-galactic-vanquisher.zip",
+      "zipKey": "v1/zip/gh-freya-legemd.zip",
       "v3105Name": "freya-galactic-vanquisher.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-freya-legemd"
@@ -690,6 +758,7 @@
       "crc32": 1400987266,
       "sha256": "96131d94986c20e1dd9cc0c539e4d18ede689e77e3bf9789b0d73918266eb9ce",
       "zipName": "freya-dragon-hunter.zip",
+      "zipKey": "v1/zip/gh-freya-starlight.zip",
       "v3105Name": "freya-dragon-hunter.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-freya-starlight"
@@ -700,6 +769,7 @@
       "crc32": 67195312,
       "sha256": "5319276f46899550cb359834ac3c0c30557550b610c5df0ff2e1cfa800b9972e",
       "zipName": "freya-war-angel.zip",
+      "zipKey": "v1/zip/gh-freya-luckybox.zip",
       "v3105Name": "freya-war-angel.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-freya-luckybox"
@@ -710,6 +780,7 @@
       "crc32": 3260272507,
       "sha256": "62f8ae1f5b77830c3493eb18e5158f5cb1f8b14a3d14f522bc973ce3b0daf27f",
       "zipName": "granger-exorcist-granger.zip",
+      "zipKey": "v1/zip/gh-granger-exorcist.zip",
       "v3105Name": "granger-exorcist-granger.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-exorcist"
@@ -720,6 +791,7 @@
       "crc32": 883526935,
       "sha256": "6849c3cf1fc19c9498b606635320f1c584883ce1837d768350ed38fb1322a8e1",
       "zipName": "granger-alluring-enigma.zip",
+      "zipKey": "v1/zip/gh-granger-valentine.zip",
       "v3105Name": "granger-alluring-enigma.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-valentine"
@@ -730,6 +802,7 @@
       "crc32": 2891603871,
       "sha256": "4ccc36398088600dc8e4f9302adb139bf96e61191bd49ac473be001081dec218",
       "zipName": "granger-thunder-ascendant.zip",
+      "zipKey": "v1/zip/gh-granger-m7.zip",
       "v3105Name": "granger-thunder-ascendant.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-m7"
@@ -740,6 +813,7 @@
       "crc32": 3270277728,
       "sha256": "496530162fdb8c2cde290b86b8d272b51786de440a2fba4bcc1c40a25857fee9",
       "zipName": "granger-cosmic-finality.zip",
+      "zipKey": "v1/zip/source-granger-107913.zip",
       "v3105Name": "granger-cosmic-finality.3105",
       "matchedBy": "id",
       "sourceRow": "source-granger-107913"
@@ -750,6 +824,7 @@
       "crc32": 2056073581,
       "sha256": "f703255f6f5090d0614af0a19bc7594bbd53305335c2672b8826b5f6df55cb73",
       "zipName": "granger-biosoldier.zip",
+      "zipKey": "v1/zip/gh-granger-starlight.zip",
       "v3105Name": "granger-biosoldier.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-starlight"
@@ -760,6 +835,7 @@
       "crc32": 744808724,
       "sha256": "31af4daea448e58ae4ff6ef2cf743255510c0ee82753d46926bee30147d048d8",
       "zipName": "granger-lightborn-overrider.zip",
+      "zipKey": "v1/zip/gh-granger-lightborn.zip",
       "v3105Name": "granger-lightborn-overrider.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-lightborn"
@@ -770,6 +846,7 @@
       "crc32": 1581109095,
       "sha256": "2f4eca59a625b1367fcb7c3c28ebb4fcb5d30c0aed54d04dd27e581bc8f4a947",
       "zipName": "granger-agent-z.zip",
+      "zipKey": "v1/zip/gh-granger-collector.zip",
       "v3105Name": "granger-agent-z.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-collector"
@@ -780,6 +857,7 @@
       "crc32": 1434313164,
       "sha256": "add36d202882358ef6869862b24abf6573d2a878ea43ad1616ccbf1d1606270a",
       "zipName": "granger-starfall-knight.zip",
+      "zipKey": "v1/zip/gh-granger-legend.zip",
       "v3105Name": "granger-starfall-knight.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-legend"
@@ -790,6 +868,7 @@
       "crc32": 688636492,
       "sha256": "46a8e1faff818776fdc4032ab1b149d4bc73b5e728034b3f2b3e3bcd141d5ac4",
       "zipName": "granger-megatron.zip",
+      "zipKey": "v1/zip/gh-granger-transformers.zip",
       "v3105Name": "granger-megatron.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-granger-transformers"
@@ -800,6 +879,7 @@
       "crc32": 365758816,
       "sha256": "0d83f3931d5b5b0fea16854bc6ab1bf45bffc8f72d50d48529464e04ef847960",
       "zipName": "guinevere-daybreak-halo.zip",
+      "zipKey": "v1/zip/gh-guinevere-aspirants.zip",
       "v3105Name": "guinevere-daybreak-halo.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-guinevere-aspirants"
@@ -810,6 +890,7 @@
       "crc32": 1752903498,
       "sha256": "552ea0880f14531240f1934082be6b79966766de98921a65392142ab8833dd88",
       "zipName": "guinevere-athena-asamiya.zip",
+      "zipKey": "v1/zip/gh-guinevere-kof.zip",
       "v3105Name": "guinevere-athena-asamiya.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-guinevere-kof"
@@ -820,6 +901,7 @@
       "crc32": 3077865375,
       "sha256": "09a5b7ce1f45df47c845a7772e88b0a1338504c0abe8ff830f694b7675116b8c",
       "zipName": "gusion-soul-revelation.zip",
+      "zipKey": "v1/zip/gh-gusion-epic.zip",
       "v3105Name": "gusion-soul-revelation.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-epic"
@@ -830,6 +912,7 @@
       "crc32": 3203073577,
       "sha256": "9c5892aae5e7d9b7fe72b49daac147c32ab416cd3f2066adc9f2a60e2eebca4b",
       "zipName": "gusion-dimension-walker.zip",
+      "zipKey": "v1/zip/gh-gusion-11-11.zip",
       "v3105Name": "gusion-dimension-walker.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-11-11"
@@ -840,6 +923,7 @@
       "crc32": 3167230657,
       "sha256": "c6b2b023412f39f78dc0c861dcca374e9991f8409c954a1ac48bc5114a831794",
       "zipName": "gusion-desert-spider.zip",
+      "zipKey": "v1/zip/gh-gusion-starlight-desert-spider.zip",
       "v3105Name": "gusion-desert-spider.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-starlight-desert-spider"
@@ -850,6 +934,7 @@
       "crc32": 3862859529,
       "sha256": "d931c5e601df1ed7ba82465992a3b62de40d07f5253a8a9e2df083525196e629",
       "zipName": "gusion-minato-namikaze.zip",
+      "zipKey": "v1/zip/source-gusion-105614.zip",
       "v3105Name": "gusion-minato-namikaze.3105",
       "matchedBy": "id",
       "sourceRow": "source-gusion-105614"
@@ -860,6 +945,7 @@
       "crc32": 1588167625,
       "sha256": "3d881af88a4dc25822a7976fb75bdf7547430b933af2c31dfdf8da8ff0ff98ce",
       "zipName": "gusion-k.zip",
+      "zipKey": "v1/zip/gh-gusion-kof.zip",
       "v3105Name": "gusion-k.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-kof"
@@ -870,6 +956,7 @@
       "crc32": 578620869,
       "sha256": "eb6efc2d2842b0e5237a54c4751151e7e953cd37bdde13179006d8a8acf3c28d",
       "zipName": "gusion-cosmic-gleam.zip",
+      "zipKey": "v1/zip/gh-gusion-legend.zip",
       "v3105Name": "gusion-cosmic-gleam.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-legend"
@@ -880,6 +967,7 @@
       "crc32": 1947968,
       "sha256": "ee7720c4c7a5759894203a5a881bbd9e58f13b09d0aeb101088d1397fa70c3b0",
       "zipName": "gusion-night-owl.zip",
+      "zipKey": "v1/zip/gh-gusion-collector.zip",
       "v3105Name": "gusion-night-owl.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-gusion-collector"
@@ -890,6 +978,7 @@
       "crc32": 3938961205,
       "sha256": "8dfd1845bea24a3abfa5b29917e73f101780f70fe7e8355eb2cb05d1868d6eda",
       "zipName": "hanabi-vessel-of-rage.zip",
+      "zipKey": "v1/zip/gh-hanabi-soul-vessel.zip",
       "v3105Name": "hanabi-vessel-of-rage.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hanabi-soul-vessel"
@@ -900,6 +989,7 @@
       "crc32": 2457598900,
       "sha256": "33daa8eae17fd24b77376b410cad85ee5cab5618ccc468891a18f906b0c79734",
       "zipName": "hanabi-riverland-phoenix.zip",
+      "zipKey": "v1/zip/gh-hanabi-collector.zip",
       "v3105Name": "hanabi-riverland-phoenix.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hanabi-collector"
@@ -910,6 +1000,7 @@
       "crc32": 2073849229,
       "sha256": "cfa347a1ca943b3b51bb4d7ce10bd60b741696f217fc82deccb621c3a289d4fc",
       "zipName": "hanabi-moonlit-ninja.zip",
+      "zipKey": "v1/zip/gh-hanabi-all-star.zip",
       "v3105Name": "hanabi-moonlit-ninja.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hanabi-all-star"
@@ -920,6 +1011,7 @@
       "crc32": 1144015740,
       "sha256": "244a26f654315f0d5a3340c703e079822121d365e6dd78a6ca22b943b81dc990",
       "zipName": "harith-killua.zip",
+      "zipKey": "v1/zip/source-harith-739.zip",
       "v3105Name": "harith-killua.3105",
       "matchedBy": "id",
       "sourceRow": "source-harith-739"
@@ -930,6 +1022,7 @@
       "crc32": 4080684103,
       "sha256": "a74ace0c5c7b7ad77f427a82a4fdc27dda9c66e66dce4e927efaae6143e8dc46",
       "zipName": "hayabusa-exorcist-hayabusa.zip",
+      "zipKey": "v1/zip/gh-hayabusa-exorcist.zip",
       "v3105Name": "hayabusa-exorcist-hayabusa.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hayabusa-exorcist"
@@ -940,6 +1033,7 @@
       "crc32": 4252564271,
       "sha256": "c48f4b6ab2540fa3a0447b061c4292842f9c6d160fd04dee09acced4e469c643",
       "zipName": "hayabusa-kakashi-hatake.zip",
+      "zipKey": "v1/zip/source-hayabusa-102111.zip",
       "v3105Name": "hayabusa-kakashi-hatake.3105",
       "matchedBy": "id",
       "sourceRow": "source-hayabusa-102111"
@@ -950,6 +1044,7 @@
       "crc32": 540827111,
       "sha256": "1b0a7526a4662c99736f2828fb645b55dd1b7f2a1e550c930f9deb93e40c4d0a",
       "zipName": "hayabusa-shura.zip",
+      "zipKey": "v1/zip/gh-hayabusa11-11.zip",
       "v3105Name": "hayabusa-shura.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hayabusa11-11"
@@ -960,6 +1055,7 @@
       "crc32": 3394262256,
       "sha256": "ab91a596802e7918aeb97958899f623ee87cf4eae5265b5e2c179a7574202580",
       "zipName": "hilda-aries.zip",
+      "zipKey": "v1/zip/gh-hilda-zodiac.zip",
       "v3105Name": "hilda-aries.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-hilda-zodiac"
@@ -970,6 +1066,7 @@
       "crc32": 364185592,
       "sha256": "699e4213f9eccce0f606096973bfd82b94f63283a96c1586abcad6bd6587f2b0",
       "zipName": "ixia-invoker-s-command.zip",
+      "zipKey": "v1/zip/source-ixia-1214.zip",
       "v3105Name": "ixia-invoker-s-command.3105",
       "matchedBy": "id",
       "sourceRow": "source-ixia-1214"
@@ -980,6 +1077,7 @@
       "crc32": 3573276615,
       "sha256": "9216f8dc478410b9a1d559b34e119528a4b371fe59d5ef4eb81a64156d2133b5",
       "zipName": "johnson-optimus-prime.zip",
+      "zipKey": "v1/zip/gh-johnson-transformers.zip",
       "v3105Name": "johnson-optimus-prime.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-johnson-transformers"
@@ -990,6 +1088,7 @@
       "crc32": 716053105,
       "sha256": "08b266e57bbbec8ec55732e1cd833197bdd6990cdccaa0366d94b75a0c5cb7e0",
       "zipName": "joy-onic-ph.zip",
+      "zipKey": "v1/zip/gh-joy-champion.zip",
       "v3105Name": "joy-onic-ph.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-joy-champion"
@@ -1000,6 +1099,7 @@
       "crc32": 322436351,
       "sha256": "21bbaf50b897ba8d3b439f0e6893f4d6dddb17cb116dae5ce40a08e289c9529c",
       "zipName": "julian-megumi-fushiguro.zip",
+      "zipKey": "v1/zip/gh-julian-jjk.zip",
       "v3105Name": "julian-megumi-fushiguro.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-julian-jjk"
@@ -1010,6 +1110,7 @@
       "crc32": 1875180266,
       "sha256": "ac15752cefa965c20d01c4d6c022e7ebcf3c51f87be65175887af9855b5de1f0",
       "zipName": "julian-kurapika.zip",
+      "zipKey": "v1/zip/gh-julian-hunter.zip",
       "v3105Name": "julian-kurapika.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-julian-hunter"
@@ -1020,6 +1121,7 @@
       "crc32": 2174790348,
       "sha256": "8b2bdf96a6a4266c1a85bfe0dfce763be80a21a7d5e01a212715b652f6d16adb",
       "zipName": "julian-itachi-uchiha.zip",
+      "zipKey": "v1/zip/source-julian-1168.zip",
       "v3105Name": "julian-itachi-uchiha.3105",
       "matchedBy": "id",
       "sourceRow": "source-julian-1168"
@@ -1030,6 +1132,7 @@
       "crc32": 4290133000,
       "sha256": "4d3f15b4d72ec38257ea9a225d8643b2cf4e8e13dcdb24a2f6e32d5446bf4fb7",
       "zipName": "kagura-feast-of-eternity.zip",
+      "zipKey": "v1/zip/source-kagura-102512.zip",
       "v3105Name": "kagura-feast-of-eternity.3105",
       "matchedBy": "id",
       "sourceRow": "source-kagura-102512"
@@ -1040,6 +1143,7 @@
       "crc32": 3416421898,
       "sha256": "595d4b5e6de8fe78f1fb8ca8c418fab82bd8e250fbe81ee0589b8db22749fea3",
       "zipName": "kagura-exorcist-kagura.zip",
+      "zipKey": "v1/zip/gh-kagura-exorcist.zip",
       "v3105Name": "kagura-exorcist-kagura.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-kagura-exorcist"
@@ -1050,6 +1154,7 @@
       "crc32": 1511759471,
       "sha256": "3961180a3370e074a515671927ab4f489ee50908e6f0ad2a4d713a72cb33e062",
       "zipName": "karina-leona.zip",
+      "zipKey": "v1/zip/gh-karina-kof.zip",
       "v3105Name": "karina-leona.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-karina-kof"
@@ -1060,6 +1165,7 @@
       "crc32": 2217190500,
       "sha256": "8a3710e367b16ad968bee9d4a1e25ecf36a16da7340b649109c506916e60ce5f",
       "zipName": "karrie-breath-of-naraka.zip",
+      "zipKey": "v1/zip/gh-karrie-kishin-densetsu.zip",
       "v3105Name": "karrie-breath-of-naraka.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-karrie-kishin-densetsu"
@@ -1070,6 +1176,7 @@
       "crc32": 1706378156,
       "sha256": "acb3354c28935038a1296e7d9d6ee5140d694ddd08cbae6551ed6f285fda5e55",
       "zipName": "kimmy-starbound-sentry.zip",
+      "zipKey": "v1/zip/source-kimmy-107110.zip",
       "v3105Name": "kimmy-starbound-sentry.3105",
       "matchedBy": "id",
       "sourceRow": "source-kimmy-107110"
@@ -1080,6 +1187,7 @@
       "crc32": 3210089932,
       "sha256": "689dec69b02f4f93737c47d6a9e2eb862ecf2f918ad4bcbfc7fb6b58e3e20378",
       "zipName": "lancelot-guardian-of-the-shrine.zip",
+      "zipKey": "v1/zip/source-lancelot-104712.zip",
       "v3105Name": "lancelot-guardian-of-the-shrine.3105",
       "matchedBy": "id",
       "sourceRow": "source-lancelot-104712"
@@ -1090,6 +1198,7 @@
       "crc32": 79002972,
       "sha256": "196d57ceefd7964fcd4ae68d05a493107dd9fd72d52e77b61a827cb2adc38fec",
       "zipName": "lancelot-swordmaster.zip",
+      "zipKey": "v1/zip/gh-lancelot-dawning.zip",
       "v3105Name": "lancelot-swordmaster.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-lancelot-dawning"
@@ -1100,6 +1209,7 @@
       "crc32": 1617325826,
       "sha256": "1f27bf2d095951bcddd9386034cc0e205b399b230d0689143a56b630b5665719",
       "zipName": "layla-twilight-waltz.zip",
+      "zipKey": "v1/zip/gh-layla-twilight-waltz.zip",
       "v3105Name": "layla-twilight-waltz.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-layla-twilight-waltz"
@@ -1110,6 +1220,7 @@
       "crc32": 701706350,
       "sha256": "a40c313580c6cb6f504c42e2b1c0d714a8857ab9692a1f8946c4d2d132cb6177",
       "zipName": "layla-paranormal-operative.zip",
+      "zipKey": "v1/zip/gh-layla-collector.zip",
       "v3105Name": "layla-paranormal-operative.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-layla-collector"
@@ -1120,6 +1231,7 @@
       "crc32": 62170812,
       "sha256": "e07eb3c69ce53ea8d12ebca32dddf7fee619d032b279e69241ad49a8fbef3175",
       "zipName": "layla-the-beacon.zip",
+      "zipKey": "v1/zip/source-layla-101812.zip",
       "v3105Name": "layla-the-beacon.3105",
       "matchedBy": "id",
       "sourceRow": "source-layla-101812"
@@ -1130,6 +1242,7 @@
       "crc32": 162799856,
       "sha256": "7fe4b6c8088c208c62b7f443db50d12ceeeb75dd6195f9b40a3ea77a7aad10d5",
       "zipName": "layla-prismatic-rhythm.zip",
+      "zipKey": "v1/zip/gh-layla-collector-10th.zip",
       "v3105Name": "layla-prismatic-rhythm.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-layla-collector-10th"
@@ -1140,6 +1253,7 @@
       "crc32": 1082883827,
       "sha256": "7166b004fa2d26dd01266393ae4a6d09cfad61dc9f7bea67f9c025b0b4b004ec",
       "zipName": "layla-miss-hikari.zip",
+      "zipKey": "v1/zip/gh-layla-aspirants.zip",
       "v3105Name": "layla-miss-hikari.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-layla-aspirants"
@@ -1150,6 +1264,7 @@
       "crc32": 1931207416,
       "sha256": "5063668cbe5cc32398a57cb5221452172dac268f02b73697e622d0f0d499611d",
       "zipName": "lesley-deadeye-spectre.zip",
+      "zipKey": "v1/zip/gh-lesley-aspirants.zip",
       "v3105Name": "lesley-deadeye-spectre.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-lesley-aspirants"
@@ -1160,6 +1275,7 @@
       "crc32": 3922506572,
       "sha256": "c254a4d536249da44e3ddc49e4107e8f44231240203dd7da1e827447f33604a2",
       "zipName": "lesley-angelic-agent.zip",
+      "zipKey": "v1/zip/source-lesley-537.zip",
       "v3105Name": "lesley-angelic-agent.3105",
       "matchedBy": "id",
       "sourceRow": "source-lesley-537"
@@ -1170,6 +1286,7 @@
       "crc32": 3294093583,
       "sha256": "79e6e23cc7a576ac2e9a2638340976bb2e813be9a0403dac33866d1fc47d02d2",
       "zipName": "ling-neobeast-ling.zip",
+      "zipKey": "v1/zip/source-ling-108410.zip",
       "v3105Name": "ling-neobeast-ling.3105",
       "matchedBy": "id",
       "sourceRow": "source-ling-108410"
@@ -1180,6 +1297,7 @@
       "crc32": 3531107635,
       "sha256": "efe1b1eab3dca88e00f5b698ae4a02351176a2362065b1c09f5d7eb7eb08312d",
       "zipName": "ling-serene-plume.zip",
+      "zipKey": "v1/zip/gh-ling-collector.zip",
       "v3105Name": "ling-serene-plume.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-ling-collector"
@@ -1190,6 +1308,7 @@
       "crc32": 2516656352,
       "sha256": "0b67f2daca7cde85b2d5ffe58364a2adc14e0a5aa81976512b5acbd6c7442922",
       "zipName": "lukas-naruto-uzumaki.zip",
+      "zipKey": "v1/zip/source-lukas-1273.zip",
       "v3105Name": "lukas-naruto-uzumaki.3105",
       "matchedBy": "id",
       "sourceRow": "source-lukas-1273"
@@ -1200,6 +1319,7 @@
       "crc32": 422277921,
       "sha256": "99f90ae4b2f6d0cee6c482582eb25631caf6d01089b836f9b76903b9fcd13903",
       "zipName": "lylia-neobeast-lylia.zip",
+      "zipKey": "v1/zip/gh-lylia-neobeat.zip",
       "v3105Name": "lylia-neobeast-lylia.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-lylia-neobeat"
@@ -1210,6 +1330,7 @@
       "crc32": 1124316337,
       "sha256": "e7fb5d30e8e2956a89581af7c166cd8e2d6a53af607ad7d2e428cfcd90a851f1",
       "zipName": "masha-mai-shiranui.zip",
+      "zipKey": "v1/zip/gh-masha-kof.zip",
       "v3105Name": "masha-mai-shiranui.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-masha-kof"
@@ -1220,6 +1341,7 @@
       "crc32": 863218987,
       "sha256": "5417ce61366974d935cb2b45ada6b201e6c3a1f8d4278a3a1dac05872a586e87",
       "zipName": "melissa-nobara-kugisaki.zip",
+      "zipKey": "v1/zip/gh-melissa-jjk.zip",
       "v3105Name": "melissa-nobara-kugisaki.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-melissa-jjk"
@@ -1230,6 +1352,7 @@
       "crc32": 784952373,
       "sha256": "4099adc4a79f35bfe547d2906165ea779ae8104778818153f2a73cf7f8e432d1",
       "zipName": "minsitthar-sol-invictus.zip",
+      "zipKey": "v1/zip/source-minsitthar-746.zip",
       "v3105Name": "minsitthar-sol-invictus.3105",
       "matchedBy": "id",
       "sourceRow": "source-minsitthar-746"
@@ -1240,6 +1363,7 @@
       "crc32": 3418021353,
       "sha256": "0455a6586b7294b5154ee1b20146962c66007032b13b1af526f0947a394bef6a",
       "zipName": "miya-christmas-carnival.zip",
+      "zipKey": "v1/zip/gh-miya-christmas.zip",
       "v3105Name": "miya-christmas-carnival.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-miya-christmas"
@@ -1250,6 +1374,7 @@
       "crc32": 3824518520,
       "sha256": "d838697bec72fd28d6e3946d80a96ce9d128f01d05073722c6da9ed01314c99a",
       "zipName": "miya-modena-butterfly.zip",
+      "zipKey": "v1/zip/gh-miya-legend.zip",
       "v3105Name": "miya-modena-butterfly.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-miya-legend"
@@ -1260,6 +1385,7 @@
       "crc32": 3972191235,
       "sha256": "e174e8abbb8d7e97461a378a71822b9c9fc941928eb10677c09fb62d97c9d9ff",
       "zipName": "miya-doom-catalyst.zip",
+      "zipKey": "v1/zip/gh-miya-collector.zip",
       "v3105Name": "miya-doom-catalyst.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-miya-collector"
@@ -1270,6 +1396,7 @@
       "crc32": 2031880129,
       "sha256": "b5a603a34fe113e3440e2c2ba834bc80a6b9d8deaf108d6353f1f48956c7d1fb",
       "zipName": "miya-atomic-pop-miya.zip",
+      "zipKey": "v1/zip/gh-miya-atomic-pop.zip",
       "v3105Name": "miya-atomic-pop-miya.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-miya-atomic-pop"
@@ -1280,6 +1407,7 @@
       "crc32": 2902199460,
       "sha256": "40be987c4ec795959b748d41c085ed0e523ff7c044450a3bdfa83cb1c4334f2a",
       "zipName": "miya-arrow-of-springs.zip",
+      "zipKey": "v1/zip/source-miya-100115.zip",
       "v3105Name": "miya-arrow-of-springs.3105",
       "matchedBy": "id",
       "sourceRow": "source-miya-100115"
@@ -1290,6 +1418,7 @@
       "crc32": 611752177,
       "sha256": "b0a65fa72534f7ef3fa8f504db6db1331c0b7ea68b66c34dcefd5f5881541d0a",
       "zipName": "moskov-infernal-wyrmlord.zip",
+      "zipKey": "v1/zip/gh-moskov-all-star.zip",
       "v3105Name": "moskov-infernal-wyrmlord.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-moskov-all-star"
@@ -1300,6 +1429,7 @@
       "crc32": 1128495284,
       "sha256": "0aafae479a7039d534622b65f5762b1e48358e76e460fa4a71731a8cf3f6bd9d",
       "zipName": "moskov-twilight-dragon.zip",
+      "zipKey": "v1/zip/gh-moskov-luckybox.zip",
       "v3105Name": "moskov-twilight-dragon.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-moskov-luckybox"
@@ -1310,6 +1440,7 @@
       "crc32": 3367670375,
       "sha256": "8788694e5a5a4fd453432515ef119219e5f3c356e6cec63c7f350b4ad66122b1",
       "zipName": "moskov-doom-incarnate.zip",
+      "zipKey": "v1/zip/gh-moskov-abyss.zip",
       "v3105Name": "moskov-doom-incarnate.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-moskov-abyss"
@@ -1320,6 +1451,7 @@
       "crc32": 1239639888,
       "sha256": "9bb0f5ad87b719600cfda4afef76cd022605c30e29409ca0ca7cf07f68503d62",
       "zipName": "nana-aqua-pura.zip",
+      "zipKey": "v1/zip/gh-nana-collector.zip",
       "v3105Name": "nana-aqua-pura.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-nana-collector"
@@ -1330,6 +1462,7 @@
       "crc32": 3261960724,
       "sha256": "c4b814deb76d904b4fbee5ba89567e19da332853f364cf44989807c51d6da991",
       "zipName": "nana-mistbender-nana.zip",
+      "zipKey": "v1/zip/gh-nana-mistbender.zip",
       "v3105Name": "nana-mistbender-nana.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-nana-mistbender"
@@ -1340,6 +1473,7 @@
       "crc32": 1126110055,
       "sha256": "317644925cfa5ae6d5a6c981bcd324cd208e8458cc897d361268e3a9d87dc5df",
       "zipName": "nolan-the-navigator.zip",
+      "zipKey": "v1/zip/source-nolan-1224.zip",
       "v3105Name": "nolan-the-navigator.3105",
       "matchedBy": "id",
       "sourceRow": "source-nolan-1224"
@@ -1350,6 +1484,7 @@
       "crc32": 2019569322,
       "sha256": "734e07dd569a44129504d92864f03271996e73770f709e6c5df96533e10cc336",
       "zipName": "obsidia-imperatrix-arashi.zip",
+      "zipKey": "v1/zip/source-obsidia-1304.zip",
       "v3105Name": "obsidia-imperatrix-arashi.3105",
       "matchedBy": "id",
       "sourceRow": "source-obsidia-1304"
@@ -1360,6 +1495,7 @@
       "crc32": 2965582379,
       "sha256": "2f9b141efef936f6a52630f8774dcd80c4970954d7b05eb18032f426170ebe53",
       "zipName": "paquito-terry-bogard.zip",
+      "zipKey": "v1/zip/gh-paquito-kof.zip",
       "v3105Name": "paquito-terry-bogard.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-paquito-kof"
@@ -1370,6 +1506,7 @@
       "crc32": 16194290,
       "sha256": "4581372a4d19ff83757e44ecf66d710148fc8f9bf28658da7d3c6bbe351e0317",
       "zipName": "pharsa-neobeast-pharsa.zip",
+      "zipKey": "v1/zip/gh-pharsa-neobeat.zip",
       "v3105Name": "pharsa-neobeast-pharsa.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-pharsa-neobeat"
@@ -1380,6 +1517,7 @@
       "crc32": 126747997,
       "sha256": "0b89a32f31a2aa101304eecf38c0b6cbff8c93742c21a64161a39118498882e8",
       "zipName": "popol-and-kupa-soundwave-ravage.zip",
+      "zipKey": "v1/zip/gh-popol-kupa-transformers.zip",
       "v3105Name": "popol-and-kupa-soundwave-ravage.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-popol-kupa-transformers"
@@ -1390,6 +1528,7 @@
       "crc32": 1749279735,
       "sha256": "951cf1b1c7fb1eeca3abe340d7ac077c37ea9374cb1a1041bd4f7138b2c96ddc",
       "zipName": "roger-grimlock.zip",
+      "zipKey": "v1/zip/gh-roger-transformers.zip",
       "v3105Name": "roger-grimlock.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-roger-transformers"
@@ -1400,6 +1539,7 @@
       "crc32": 2427518918,
       "sha256": "d75ece8fa989fb71cd58ffbcd9ec09433178e722c2bb425b4eac3aa5168ed0b4",
       "zipName": "ruby-mecha-maiden.zip",
+      "zipKey": "v1/zip/gh-ruby-aspirants.zip",
       "v3105Name": "ruby-mecha-maiden.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-ruby-aspirants"
@@ -1410,6 +1550,7 @@
       "crc32": 173687408,
       "sha256": "7c7a34867be7eaf95b26c05af2b0ad2c8e931af51553a0a875b7b9506e998af3",
       "zipName": "saber-codename-storm.zip",
+      "zipKey": "v1/zip/gh-saber-legend.zip",
       "v3105Name": "saber-codename-storm.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-saber-legend"
@@ -1420,6 +1561,7 @@
       "crc32": 1785055520,
       "sha256": "e2a41c37a878e1ba801f4b60744b3cb4d40280c73dad56962515b6087531d21c",
       "zipName": "saber-onimaru.zip",
+      "zipKey": "v1/zip/gh-saber-luckybox.zip",
       "v3105Name": "saber-onimaru.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-saber-luckybox"
@@ -1430,6 +1572,7 @@
       "crc32": 166703063,
       "sha256": "04435dcfb522b7504ce77d837a2c83d9526905b0b0ea572a370f13fb9ac7f368",
       "zipName": "selena-silverbolt-raiko.zip",
+      "zipKey": "v1/zip/source-selena-106312.zip",
       "v3105Name": "selena-silverbolt-raiko.3105",
       "matchedBy": "id",
       "sourceRow": "source-selena-106312"
@@ -1440,6 +1583,7 @@
       "crc32": 788579478,
       "sha256": "22a94ca2393002907bec1c900dd57a2c1e5c7bd33c060ff72f5938826e9e6663",
       "zipName": "sun-celestial-rebel.zip",
+      "zipKey": "v1/zip/source-sun-102710.zip",
       "v3105Name": "sun-celestial-rebel.3105",
       "matchedBy": "id",
       "sourceRow": "source-sun-102710"
@@ -1450,6 +1594,7 @@
       "crc32": 3829973827,
       "sha256": "b8271d2de77013a644650e2568f542e977fcceb5cf93a4b68d130ead2cc8afa7",
       "zipName": "suyou-sasuke-uchiha.zip",
+      "zipKey": "v1/zip/source-suyou-1263.zip",
       "v3105Name": "suyou-sasuke-uchiha.3105",
       "matchedBy": "id",
       "sourceRow": "source-suyou-1263"
@@ -1460,6 +1605,7 @@
       "crc32": 1611306477,
       "sha256": "2d323b12b5d91a55a8cc71a283dc3538bbb1ac5a8ac2bbc876ad64dbb86d6743",
       "zipName": "thamuz-general-kai.zip",
+      "zipKey": "v1/zip/gh-thamuz-kung-fu-panda.zip",
       "v3105Name": "thamuz-general-kai.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-thamuz-kung-fu-panda"
@@ -1470,6 +1616,7 @@
       "crc32": 1535796980,
       "sha256": "56da15b67ea1de243b57cb97ae747f5afc377950ef5a2f7077c951a24a415489",
       "zipName": "thamuz-sanctified-flame.zip",
+      "zipKey": "v1/zip/gh-thamuz-starlight.zip",
       "v3105Name": "thamuz-sanctified-flame.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-thamuz-starlight"
@@ -1480,6 +1627,7 @@
       "crc32": 3337965663,
       "sha256": "68dc2ac951e07905ccba0d64693c2f36a0a73544ce1f291402122c8f46f0f5d7",
       "zipName": "thamuz-the-annihilator.zip",
+      "zipKey": "v1/zip/gh-thamuz-11-11.zip",
       "v3105Name": "thamuz-the-annihilator.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-thamuz-11-11"
@@ -1490,6 +1638,7 @@
       "crc32": 2158516479,
       "sha256": "0a4847d128ed2d9acc7d158c84fac80293b9ca32d4b9e0414e0084d40bf534d2",
       "zipName": "tigreal-lightborn-defender.zip",
+      "zipKey": "v1/zip/gh-tigreal-lightborn.zip",
       "v3105Name": "tigreal-lightborn-defender.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-tigreal-lightborn"
@@ -1500,6 +1649,7 @@
       "crc32": 2439705048,
       "sha256": "0a47e6999d1ac4a7758d437ccc015cbffedfbf2b9a2309527ac023a67259de3b",
       "zipName": "tigreal-celestial-general.zip",
+      "zipKey": "v1/zip/gh-tigreal-collector.zip",
       "v3105Name": "tigreal-celestial-general.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-tigreal-collector"
@@ -1510,6 +1660,7 @@
       "crc32": 328212659,
       "sha256": "9fb27489bb1a82c0c2af259b5509666d6969b591834664e03d816fb951e78934",
       "zipName": "vale-gaara.zip",
+      "zipKey": "v1/zip/gh-vale-naruto.zip",
       "v3105Name": "vale-gaara.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-vale-naruto"
@@ -1520,6 +1671,7 @@
       "crc32": 1489044007,
       "sha256": "992471095dfb84eabb865bbfbb318815ad4af9c0252804f903093c7313026d7a",
       "zipName": "vexana-the-sun-empress.zip",
+      "zipKey": "v1/zip/gh-vexana-collector.zip",
       "v3105Name": "vexana-the-sun-empress.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-vexana-collector"
@@ -1530,6 +1682,7 @@
       "crc32": 1066438051,
       "sha256": "70a1d9a4ffe99b0541c0787e308f69d2a6730c06246982a2ddc8992bd8bbeecf",
       "zipName": "vexana-twisted-fairytale.zip",
+      "zipKey": "v1/zip/gh-vexana-zenith.zip",
       "v3105Name": "vexana-twisted-fairytale.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-vexana-zenith"
@@ -1540,6 +1693,7 @@
       "crc32": 2514732904,
       "sha256": "e7184e57c8c2bb522ea66a71a7a40f54ac4e0ece0f4f692a3fbec828060298c4",
       "zipName": "vexana-twilight-star.zip",
+      "zipKey": "v1/zip/gh-vexana-aspirants.zip",
       "v3105Name": "vexana-twilight-star.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-vexana-aspirants"
@@ -1550,6 +1704,7 @@
       "crc32": 1938801078,
       "sha256": "5766dd1418e67a3545ed89480d4f5e86089cc90b90f2d4c927b46c74c7f83cb7",
       "zipName": "x-borg-tesla-maniac.zip",
+      "zipKey": "v1/zip/gh-x-borg-11-11.zip",
       "v3105Name": "x-borg-tesla-maniac.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-x-borg-11-11"
@@ -1560,6 +1715,7 @@
       "crc32": 1743606720,
       "sha256": "73e28d61808b028326f8ab20f972b19f47e4a6b84cd215e8ad52835c146a4599",
       "zipName": "x-borg-bumblebee.zip",
+      "zipKey": "v1/zip/gh-x-borg-transformers.zip",
       "v3105Name": "x-borg-bumblebee.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-x-borg-transformers"
@@ -1570,6 +1726,7 @@
       "crc32": 866546960,
       "sha256": "181a2b1e605309bde8709cdd5fa5366eb2f665423ac8a660478a83c77d6857ce",
       "zipName": "xavier-satoru-gojo.zip",
+      "zipKey": "v1/zip/source-xavier-1153.zip",
       "v3105Name": "xavier-satoru-gojo.3105",
       "matchedBy": "id",
       "sourceRow": "source-xavier-1153"
@@ -1580,6 +1737,7 @@
       "crc32": 883664411,
       "sha256": "e02b6bb52e08a944d1a3ea9e1917a2fcd16bee5f860d85ad2c1d7f7e432de98a",
       "zipName": "yi-sun-shin-astral-wanderer.zip",
+      "zipKey": "v1/zip/source-yi-sun-shin-305.zip",
       "v3105Name": "yi-sun-shin-astral-wanderer.3105",
       "matchedBy": "id",
       "sourceRow": "source-yi-sun-shin-305"
@@ -1590,6 +1748,7 @@
       "crc32": 687715748,
       "sha256": "abd7cc068b414ddff962d4727b5164ac077b2d07cb5b16fc62c1bbc9623a9d12",
       "zipName": "yin-yuji-itadori.zip",
+      "zipKey": "v1/zip/gh-yin-jjk.zip",
       "v3105Name": "yin-yuji-itadori.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-yin-jjk"
@@ -1600,6 +1759,7 @@
       "crc32": 2208110604,
       "sha256": "e76e37c171c6b8c29d5a9f256ff7f60585963d4787ad5d8b995d2d0d560fde9c",
       "zipName": "yu-zhong-exorcist-yu-zhong.zip",
+      "zipKey": "v1/zip/source-yu-zhong-955.zip",
       "v3105Name": "yu-zhong-exorcist-yu-zhong.3105",
       "matchedBy": "id",
       "sourceRow": "source-yu-zhong-955"
@@ -1610,6 +1770,7 @@
       "crc32": 1145108801,
       "sha256": "ed1247f62dbb2aaa42a794c395fa38f09649c0d69ca22aa7e21d1bee5386464c",
       "zipName": "zilong-empyrean-paladin.zip",
+      "zipKey": "v1/zip/gh-zilong-collector.zip",
       "v3105Name": "zilong-empyrean-paladin.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-zilong-collector"
@@ -1620,6 +1781,7 @@
       "crc32": 3660578425,
       "sha256": "059bb922f5715f628f6b4261714d37faec883e4378427decf5abec0a8cc1743f",
       "zipName": "zilong-dragon-of-prosperity.zip",
+      "zipKey": "v1/zip/gh-zilong-lunar-fest.zip",
       "v3105Name": "zilong-dragon-of-prosperity.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-zilong-lunar-fest"
@@ -1630,6 +1792,7 @@
       "crc32": 1561482121,
       "sha256": "783d5429d63c933096daef12cfc8e950b10874a4ea5e66e0427b6bbb9eefc4d1",
       "zipName": "zilong-ascendant-of-flame.zip",
+      "zipKey": "v1/zip/gh-zilong-create.zip",
       "v3105Name": "zilong-ascendant-of-flame.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-zilong-create"
@@ -1640,6 +1803,7 @@
       "crc32": 3854223529,
       "sha256": "6812851fb09ff6e50aba57c2f26569ef1ccb0af038dc4b1b5227603d14fff4e2",
       "zipName": "zilong-changbanpo-commander.zip",
+      "zipKey": "v1/zip/gh-zilong-luckybox.zip",
       "v3105Name": "zilong-changbanpo-commander.3105",
       "matchedBy": "r2",
       "sourceRow": "gh-zilong-luckybox"
@@ -1650,6 +1814,7 @@
       "crc32": 3292593132,
       "sha256": "427002deb2c392fd9faba6568a8229fbbc1645e37d86e01fa1dc953ebe170020",
       "zipName": "cecilion-vessel-of-gluttony.zip",
+      "zipKey": "v1/zip/vessel-of-gluttony.zip",
       "v3105Name": "cecilion-vessel-of-gluttony.3105",
       "matchedBy": "id",
       "sourceRow": "vessel-of-gluttony"

@@ -35,7 +35,7 @@ assets/js/rewarded-ads.js      # Optional rewarded-ad unlock gate (disabled by d
 assets/js/admin.js             # Admin publish toggles, link editor, Cloud links UI
 cloudflare/jayscript-downloads/
   wrangler.toml                # Separate read-only download Worker config
-  worker.js                    # Signed downloads + on-the-fly stored ZIP streaming
+  worker.js                    # Signed downloads: asset ZIPs + raw 3105 packages
   manifest.json                # Cloud package keys, sizes, CRC32, download filenames
 tools/admin_launcher.pyw       # Local-only admin server + batch API + live deploy API
 tools/mobile_preview.py        # Local public-only server for the phone-frame mobile preview
@@ -43,6 +43,7 @@ mobile-preview.html            # Local mobile preview UI (never deployed)
 tools/batch_service.py         # Cloud-link batch runner + SafelinkU client
 tools/cloud_downloads.py       # DPAPI signing key store + HMAC URL signer + checks
 tools/build_cloud_manifest.py  # Builds cloudflare/jayscript-downloads/manifest.json
+tools/build_cloud_zips.py      # Decrypts local packages into real asset ZIPs + uploads to R2
 tools/site_deploy.py           # Public-only staging + Vercel deploy
 tools/build_catalog.py         # Rebuild data/catalog.json from catalog + image manifest
 vercel.json, 404.html          # Vercel security headers + custom 404
@@ -92,18 +93,18 @@ The token is sent only to `api.github.com`; it is never written into the project
 2. Clicking **Download ZIP file** or **Download 3105 file** opens the SafelinkU gate.
 3. After the gate, SafelinkU redirects to a signed URL on the separate `jayscript-downloads` Worker:
    `https://jayscript-downloads.jaylou.workers.dev/f/<skin-id>/<signature>.<zip|3105>`
-4. The Worker validates the HMAC-SHA256 signature, reads the existing package from the private R2 bucket, and streams it:
-   - `.3105` — sent directly (supports byte ranges).
-   - `.zip` — a stored (uncompressed) ZIP is wrapped around the `.3105` on the fly using CRC32/size values from `manifest.json`.
+4. The Worker validates the HMAC-SHA256 signature and streams the download from private R2 storage:
+   - `.3105` — the original package, sent directly (supports byte ranges).
+   - `.zip` — a real asset ZIP with the package's files unpacked under `Art/`, `Audio/`, `UI/`, etc. (not a `.3105` wrapper), read from the separate private `jayscript-zips` bucket and supporting byte ranges.
 
 ### Security and isolation
 
 - **Separate Worker:** `jayscript-downloads` is deployed from `cloudflare/jayscript-downloads/` and is not the Jaycole injector runtime (`jaycole-v2`). It has no D1 binding, no license routes, no custom routes, and no write operations. The existing `jaycole-v2` Worker, its D1 database, and existing objects in `jaycole-skins` are not modified.
-- **Read-only storage access:** the Worker only calls R2 `head`/`get` on exact manifest keys, checking the existing `jaycole-skins` bucket first and then a separate small `jayscript-extra` bucket (used for packages not yet in the injector bucket, currently **Kimmy – Starbound Sentry**). Nothing writes to `jaycole-skins`.
+- **Read-only storage access:** the Worker only calls R2 `head`/`get` on exact manifest keys, checking the existing `jaycole-skins` bucket first and then a separate small `jayscript-extra` bucket (used for packages not yet in the injector bucket, currently **Kimmy – Starbound Sentry**). Asset ZIPs are read from the isolated `jayscript-zips` bucket. Nothing writes to any of those buckets from the Worker.
 - **Unguessable signed URLs:** every ZIP/3105 download requires `HMAC-SHA256(secret, "v1|<skin-id>|<kind>")`. The 32-byte secret exists only as the Worker secret `DOWNLOAD_SIGNING_KEY` and in the DPAPI-encrypted local file `.jayscript-local/cloud-downloads.bin`. Signed URLs are generated locally only when creating SafelinkU links and are never saved to git, `data/`, or the job result.
 - **No catalogue or directory:** the Worker has no listing endpoint, no health endpoint, no CORS headers, no public R2 URL, and returns a plain **404** for invalid signatures, unknown skins, or missing paths. `Cache-Control: private, no-store`, `Content-Security-Policy: default-src 'none'; sandbox`, `X-Download-Options: noopen`, `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, and cross-origin isolation headers are sent.
 - **Download abuse guard:** the Worker uses a per-IP Cloudflare rate limit (`60` requests per minute) so a scraped or leaked signed URL cannot be hammered across the whole catalog. Legitimate downloads use 1–2 requests per file.
-- **Private buckets verified:** both `jaycole-skins` and `jayscript-extra` have R2 public (`r2.dev`) access disabled and no public custom domains. The public site bundles only artwork and gate links; package files are never staged or served publicly.
+- **Private buckets verified:** `jaycole-skins`, `jayscript-extra`, and `jayscript-zips` have R2 public (`r2.dev`) access disabled and no public custom domains. The public site bundles only artwork and gate links; package and ZIP files are never staged or served publicly.
 - **Hardened public site:** strict CSP without inline script execution (`theme-init.js` replaces the inline theme bootstrap), tightened `img-src` (no arbitrary HTTPS), HSTS, COOP/CORP, `X-Permitted-Cross-Domain-Policies: none`, and `assets/packs/` is no longer deployable. Internal catalog fields (`r2`, `size`, `version`, `publishedAt`) are stripped when staging `data/catalog.json`.
 - **No bulk scrape from this layer:** an attacker cannot enumerate the manifest or generate a valid URL for another skin. Someone who completes a gate can still download (or re-share) that one file — that is inherent to a public download gate, so files cannot be made unshareable once downloaded; the goal is preventing gate bypass, direct R2 access, and catalog-wide scraping.
 - **Injector untouched:** the existing Jaycole injector Worker remains exactly as it was because other apps rely on it; this repository does not link to it or publish its endpoints.
@@ -117,6 +118,15 @@ python tools/build_cloud_manifest.py
 ```
 
 It reads `C:\Users\Jhaim\jaycole-data\jaycole.sqlite` and the local `.3105` packages, verifies size/SHA-256, computes CRC32, and writes `cloudflare/jayscript-downloads/manifest.json`. It never touches R2.
+
+Build and upload the real asset ZIPs used by the `.zip` download links (reads the local packages, decrypts them, strips the `Documents/dragon2017/assets/` prefix, and uploads to the private `jayscript-zips` bucket under `v1/zip/<source-id>.zip`):
+
+```bash
+python tools/build_cloud_zips.py
+# optional: --direct bypasses a slow local HTTP proxy for the R2 upload
+```
+
+The tool is resumable via `.jayscript-local/cloud-zips-state.json` (ignored by git). Run it again for any newly published package before sharing its ZIP gate. It never touches `jaycole-skins` or `jayscript-extra`.
 
 One-time Worker setup (already done on this PC; the secret is not printed or committed):
 
@@ -196,6 +206,7 @@ Notes:
 - SafelinkU requests are throttled to 1.15 seconds to stay under its API rate limit. Temporary rate-limit and 5xx errors retry automatically.
 - Jobs and logs live in `.jayscript-local/jobs/` and `.jayscript-local/batch.log` (ignored by git). A job interrupted by closing the launcher can be resumed with **Retry failed**.
 - Only the official SafelinkU API is used for link creation; direct download URLs are signed locally and sent only as the SafelinkU destination.
+- For newly added cloud packages, run `python tools/build_cloud_zips.py` after updating `manifest.json` so the `.zip` gate serves the real asset ZIP; the `.3105` gate reads the package bucket directly.
 
 ## Adding or editing a skin manually
 
